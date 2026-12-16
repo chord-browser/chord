@@ -71,12 +71,16 @@ export class HistoryManager {
   }
 
   remove(id: string): void {
+    const gone = this.items.find((e) => e.id === id);
     this.items = this.items.filter((e) => e.id !== id);
+    // the page's text goes too, unless another visit to it is still in history
+    if (gone && !this.items.some((e) => e.url === gone.url)) this.c.fulltext.forget(gone.url);
     this.changed();
   }
 
   clear(): void {
     this.items = [];
+    this.c.fulltext.clear();
     this.changed();
   }
 

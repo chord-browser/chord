@@ -44,6 +44,8 @@ const sIconFollow = $<HTMLInputElement>('#s-icon-follow');
 const sIconColor = $<HTMLInputElement>('#s-icon-color');
 const sFont = $<HTMLSelectElement>('#s-font');
 const sArchive = $<HTMLSelectElement>('#s-archive');
+const sSleep = $<HTMLSelectElement>('#s-sleep');
+const sPageSearch = $<HTMLInputElement>('#s-pagesearch');
 const sEngine = $<HTMLSelectElement>('#s-engine');
 const sShields = $<HTMLInputElement>('#s-shields');
 const sAddressBar = $<HTMLInputElement>('#s-addressbar');
@@ -295,6 +297,8 @@ sIconFollow.onchange = () => dispatch({ type: 'theme.update', patch: { iconColor
 sIconColor.oninput = () => dispatch({ type: 'theme.update', patch: { iconColor: sIconColor.value } });
 sFont.onchange = () => dispatch({ type: 'theme.update', patch: { font: sFont.value as 'system' | 'rounded' | 'mono' | 'serif' } });
 sArchive.onchange = () => dispatch({ type: 'settings.update', patch: { archiveAfterHours: Number(sArchive.value) } });
+sPageSearch.onchange = () => dispatch({ type: 'settings.update', patch: { pageSearch: sPageSearch.checked } });
+sSleep.onchange = () => dispatch({ type: 'settings.update', patch: { sleepAfterMinutes: Number(sSleep.value) } });
 sEngine.onchange = () => dispatch({ type: 'settings.update', patch: { searchEngine: sEngine.value as keyof typeof SEARCH_ENGINES } });
 const sGoogle = $<HTMLSelectElement>('#s-google');
 sGoogle.onchange = () => dispatch({ type: 'settings.update', patch: { googleSignIn: sGoogle.value as 'firefox' | 'electron' | 'off' } });
@@ -332,6 +336,8 @@ function fillSettings(): void {
   if (active !== sIconColor) sIconColor.value = t.iconColor ?? textColorHex();
   sFont.value = t.font;
   sArchive.value = String(s.settings.archiveAfterHours);
+  sSleep.value = String(s.settings.sleepAfterMinutes);
+  sPageSearch.checked = s.settings.pageSearch;
   sEngine.value = s.settings.searchEngine;
   sGoogle.value = s.settings.googleSignIn;
   sShields.checked = s.settings.shields;

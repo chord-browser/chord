@@ -31,7 +31,7 @@ export function defaultTheme(): Theme {
 }
 
 export function defaultSettings(): Settings {
-  return { theme: defaultTheme(), smartPages: true, askDownloadPath: false, downloadDir: null, closeToTray: false, tilings: [], boosts: [], routes: [], autoPip: false, panelOpen: true, panelWidth: 360, ai: { provider: 'openai', baseUrl: 'http://localhost:11434/v1', model: 'llama3.1' }, addressBar: false, extensions: [], sidebarOpen: true, sidebarRail: false, sidebarWidth: 260, archiveAfterHours: 12, shields: true, privacy: defaultPrivacy(), searchEngine: 'duckduckgo', googleSignIn: 'firefox', passkeys: 'chord', sync: { enabled: false, user: '', privateRepo: 'chord-private', publicRepo: 'chord-bookmarks' }, mqtt: { broker: DEFAULT_BROKER }, littleWindows: true, peek: true, autofill: true, passwordLock: false, passwordSync: false, flags: {}, pageTabs: [], updates: { check: true, auto: true }, mcp: { enabled: false, port: 23120 }, sourceror: { server: 'http://127.0.0.1:5010', checkLinks: true, useLlm: true, discover: true } };
+  return { theme: defaultTheme(), smartPages: true, askDownloadPath: false, downloadDir: null, closeToTray: false, tilings: [], boosts: [], routes: [], autoPip: false, panelOpen: true, panelWidth: 360, ai: { provider: 'openai', baseUrl: 'http://localhost:11434/v1', model: 'llama3.1' }, addressBar: false, extensions: [], sidebarOpen: true, sidebarRail: false, sidebarWidth: 260, archiveAfterHours: 12, sleepAfterMinutes: 0, pageSearch: true, shields: true, privacy: defaultPrivacy(), searchEngine: 'duckduckgo', googleSignIn: 'firefox', passkeys: 'chord', sync: { enabled: false, user: '', privateRepo: 'chord-private', publicRepo: 'chord-bookmarks' }, mqtt: { broker: DEFAULT_BROKER }, littleWindows: true, peek: true, autofill: true, passwordLock: false, passwordSync: false, flags: {}, pageTabs: [], updates: { check: true, auto: true }, mcp: { enabled: false, port: 23120 }, sourceror: { server: 'http://127.0.0.1:5010', checkLinks: true, useLlm: true, discover: true } };
 }
 
 /** Deep-ish merge of persisted settings over the defaults. */
@@ -1140,6 +1140,20 @@ export function reduce(prev: State, a: Action, ctx: Ctx): State {
         if (sp.lock && !isLocked(sp) && sp.id !== s.activeSpaceId && now - (sp.leftAt ?? now) >= AUTO_LOCK_MS) {
           lockSpace(s, sp);
           changed = true;
+        }
+      }
+      // Tab sleep: awake tabs nobody looked at for a while give their memory back.
+      // Never the ones on screen, playing sound or marked Keep Loaded.
+      const idle = s.settings.sleepAfterMinutes * 60_000;
+      if (idle > 0) {
+        const shown = new Set(s.spaces.flatMap((sp) => sp.panes));
+        for (const tab of Object.values(s.tabs)) {
+          if (!tab.awake || tab.keepLoaded || tab.audible || shown.has(tab.id)) continue;
+          if (now - tab.lastActiveAt > idle) {
+            tab.awake = false;
+            tab.loading = false;
+            changed = true;
+          }
         }
       }
       const ttl = s.settings.archiveAfterHours * 3600_000;

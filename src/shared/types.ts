@@ -1,4 +1,5 @@
 // Shared types between the main process, the preload bridge and the UI pages.
+import type { FullTextHit } from './fulltext.ts';
 
 import type { ChordConfig, ImportMode } from './config.ts';
 import type { ConnectedSpace, SharedDoc } from './connected.ts';
@@ -443,6 +444,10 @@ export interface Settings {
   sidebarWidth: number;
   /** "Today" tabs that were not used for this long are archived */
   archiveAfterHours: number;
+  /** awake tabs not shown, playing or kept loaded go to sleep after this many idle minutes; 0 never */
+  sleepAfterMinutes: number;
+  /** keep the text of pages read in a local index, searchable with "c " in the command bar */
+  pageSearch: boolean;
   /** ad and tracker blocking */
   shields: boolean;
   /** encrypted DNS, Global Privacy Control, third-party cookies, HTTPS first, e-mail aliases */
@@ -1108,6 +1113,8 @@ export interface ChordApi {
   getDownloads(): Promise<DownloadsStatus>;
   onHistory(cb: (info: { total: number }) => void): () => void;
   getHistory(query: HistoryQuery): Promise<HistoryResult>;
+  /** full-text search of pages read, see src/main/fulltext.ts */
+  searchContent(query: { query: string; limit?: number }): Promise<FullTextHit[]>;
   getInfo(): Promise<AppInfo>;
   onUpdates(cb: (status: UpdateStatus) => void): () => void;
   getUpdates(): Promise<UpdateStatus>;

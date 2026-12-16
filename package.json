@@ -4,11 +4,11 @@
   "version": "0.45.0",
   "description": "An open-source browser inspired by Arc: sidebar tabs, spaces, command bar, split view.",
   "license": "MIT",
-  "main": "dist/main.js",
+  "main": "dist/boot.js",
   "scripts": {
     "build": "node esbuild.mjs",
     "watch": "node esbuild.mjs --watch",
-    "start": "npm run build && electron .",
+    "start": "node esbuild.mjs --dev && electron .",
     "typecheck": "tsc --noEmit",
     "test": "node --test \"test/**/*.test.ts\"",
     "dist": "npm run build && electron-builder",
@@ -31,6 +31,7 @@
     "afterPack": "build/afterPack.js",
     "files": [
       "dist/**",
+      "!dist/**/*.map",
       "package.json"
     ],
     "directories": {

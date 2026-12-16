@@ -597,3 +597,35 @@ test('a closed sidebar with the icon rail keeps a RAIL_WIDTH column; an open sid
   assert.equal(computeLayout({ ...base, sidebarOpen: false, rail: true }).panes[0].width, 1000 - 52 - 8);
   assert.equal(computeLayout({ ...base, sidebarOpen: true, rail: true }).panes[0].x, 260);
 });
+
+test('tick puts idle awake tabs to sleep, never visible, playing or kept-loaded ones', () => {
+  let s = run(fresh(), [
+    { type: 'settings.update', patch: { archiveAfterHours: 0, sleepAfterMinutes: 30 } },
+    { type: 'tab.new', url: 'https://idle.test' },
+    { type: 'tab.new', url: 'https://kept.test' },
+    { type: 'tab.new', url: 'https://music.test' },
+    { type: 'tab.new', url: 'https://visible.test' },
+  ]);
+  const [idle, kept, music, visible] = ['https://idle.test', 'https://kept.test', 'https://music.test', 'https://visible.test'].map((u) => Object.values(s.tabs).find((t) => t.url === u)!.id);
+  s = run(s, [
+    { type: 'tab.patch', id: idle, patch: { awake: true } },
+    { type: 'tab.keepLoaded', id: kept, on: true },
+    { type: 'tab.patch', id: music, patch: { awake: true, audible: true } },
+  ]);
+  assert.deepEqual(activeSpace(s).panes, [visible]);
+  const before = s;
+  assert.equal(reduce(s, { type: 'tick' }, ctx(1_000 + 29 * 60_000)), before, 'nothing sleeps before the idle time');
+  s = reduce(s, { type: 'tick' }, ctx(1_000 + 31 * 60_000));
+  assert.equal(s.tabs[idle].awake, false);
+  assert.equal(s.tabs[kept].awake, true);
+  assert.equal(s.tabs[music].awake, true);
+  assert.equal(s.tabs[visible].awake, true);
+});
+
+test('tab sleep is off by default', () => {
+  let s = run(fresh(), [{ type: 'settings.update', patch: { archiveAfterHours: 0 } }, { type: 'tab.new', url: 'https://a.test' }, { type: 'tab.new', url: 'https://b.test' }]);
+  const a = Object.values(s.tabs).find((t) => t.url === 'https://a.test')!.id;
+  s = run(s, [{ type: 'tab.patch', id: a, patch: { awake: true } }]);
+  assert.equal(s.settings.sleepAfterMinutes, 0);
+  assert.equal(reduce(s, { type: 'tick' }, ctx(1_000 + 30 * 24 * 3600_000)), s);
+});

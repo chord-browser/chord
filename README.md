@@ -33,8 +33,14 @@ or Brave. It is young: usable daily, still unpolished in places. See the roadmap
   command bar.
 - **Command bar** (`⌘T` for a new tab, `⌘L` to edit the current URL): URLs, search,
   open tabs, bookmarks (title, tags and notes), history, archived tabs, and commands.
-  Narrow it with a prefix: `h ` history, `b ` bookmarks, `t ` open tabs, `>` commands.
-  `⌘↩` forces a new tab.
+  Narrow it with a prefix: `h ` history, `b ` bookmarks, `t ` open tabs, `c ` the text
+  of pages you read, `>` commands. `⌘↩` forces a new tab.
+- **Page search**: Chord remembers the text of the pages you read, on this computer only,
+  so `c ` in the command bar finds a page by what it said, not just its title (longer
+  queries show a few matches without the prefix too). Pages of private spaces are never
+  read; removing a page from history, clearing history or turning Settings → General →
+  Page search off forgets their text. The index lives in `fulltext.json` in the profile
+  and is kept by a background utility process, off the main thread.
 - **Split view**: `⌘⇧D` adds the next tab beside the current one (up to four),
   tiled any way you like: pick a layout from Tabs → Split Layout, cycle with `⌘⌥L`,
   or write your own in Settings → Layouts (`50/50 | 100` is two panes on top and one
@@ -247,8 +253,15 @@ or Brave. It is young: usable daily, still unpolished in places. See the roadmap
   macOS path.
 - **Keep loaded**: any tab can be marked to always be loaded (tab menu → Keep Loaded, or
   the command bar). It wakes at launch and whenever its space is unlocked, loads in the
-  background in spaces you are not looking at, and is never archived. Off by default for
-  every tab; a dot on the tab's icon shows it is on, and it travels with exports.
+  background in spaces you are not looking at, and is never archived. It is not
+  throttled either: timers, sockets and background work keep their full pace while the
+  tab is hidden, in another space, or while Chord sits in the tray, so chat, mail,
+  dashboards and players stay live. If its page crashes, it is reloaded on its own (up to
+  four times in ten minutes, with growing pauses). Off by default for every tab; a dot on
+  the tab's icon shows it is on, and it travels with exports.
+- **Tab sleep** (Settings → General → Sleep unused tabs after, off by default): awake
+  tabs you have not looked at for a while give their memory back and reload when you
+  return. Tabs on screen, playing sound or set to Keep Loaded never sleep.
 - **Swipe to go back and forward**: a two-finger horizontal swipe on the trackpad, on a
   page that cannot scroll sideways, goes back (swipe right) or forward (swipe left); on
   macOS the system's own page swipe is honoured too.
@@ -594,12 +607,16 @@ Requires Node 22 or newer.
 
 ```sh
 npm install
-npm start          # builds and launches
-npm run watch      # rebuild on change (run `npx electron .` in another terminal)
+npm start          # builds (unminified) and launches
+npm run watch      # rebuild on change, unminified (run `npx electron .` in another terminal)
+npm run build      # release build: minified, NODE_ENV=production, source maps beside it
 npm test           # model unit tests
 npm run typecheck
 npm run dist:mac   # universal .dmg (Apple Silicon + Intel) in release/
 ```
+
+Release builds leave the `.map` files out of the packaged app; keep the `dist/` of a
+release to read minified stack traces from Copy Diagnostics.
 
 The Electron binary is downloaded by a postinstall script; `package.json` already
 approves it for npm 11's install-script policy.

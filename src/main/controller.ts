@@ -24,12 +24,13 @@ import { buildAppMenu, spaceContextMenu, tabContextMenu, groupContextMenu } from
 import { PRELOAD, RENDERER_DIR, DIST } from './paths.ts';
 import { isMac, TITLEBAR_HEIGHT, TOP_INSET, ADDRESS_BAR_HEIGHT } from './platform.ts';
 import { ExtensionManager } from './extensions.ts';
-import { copyDiagnostics, mark, startLagMonitor } from './diagnostics.ts';
+import { copyDiagnostics, mark, startLagMonitor, timed } from './diagnostics.ts';
 import { SmartManager } from './smart.ts';
 import { TrayManager } from './tray.ts';
 import { confirmImport, importFromBrowser } from './importers.ts';
 import { DownloadManager } from './downloads.ts';
 import { HistoryManager } from './history.ts';
+import { FullText } from './fulltext.ts';
 import { BoostManager } from './boosts.ts';
 import { PasswordManager } from './passwords.ts';
 import { PasskeyManager } from './passkeys.ts';
@@ -82,6 +83,7 @@ export class Controller {
   quitting = false;
   readonly downloads = new DownloadManager(this);
   readonly history = new HistoryManager(this);
+  readonly fulltext = new FullText(this);
   readonly boosts = new BoostManager(this);
   readonly passwords = new PasswordManager(this);
   readonly passkeys = new PasskeyManager(this);
@@ -184,17 +186,21 @@ export class Controller {
   }
 
   init(): void {
-    const stored = this.store.load();
-    this.firstRun = stored === null;
-    this.state = hydrate(stored, this.ctx());
+    timed('state', () => {
+      const stored = this.store.load();
+      this.firstRun = stored === null;
+      this.state = hydrate(stored, this.ctx());
+    });
     setInterval(() => this.apply({ type: 'tick' }), 60_000).unref();
     startLagMonitor();
-    this.smart.init();
-    this.tray.sync(this.state.settings.closeToTray);
-    this.downloads.init(browsingSession());
-    this.history.init();
-    this.passwords.init();
-    this.passkeys.init();
+    // What the chrome pages ask for as soon as they load (sidebar, palette, panel) and
+    // what shapes the pages' sessions is set up before the first window. The rest waits
+    // until the window is on screen: see initDeferred().
+    timed('smart', () => this.smart.init());
+    timed('tray', () => this.tray.sync(this.state.settings.closeToTray));
+    timed('downloads', () => this.downloads.init(browsingSession()));
+    timed('history', () => this.history.init());
+    timed('fulltext', () => this.fulltext.init());
     ipcMain.on('page:hooks', (event) => {
       event.returnValue = !this.state.settings.flags.noPageHooks;
     });
@@ -203,20 +209,17 @@ export class Controller {
       if (!this.tabs.tabIdOf(event.sender)) return;
       if (direction === 'back' || direction === 'forward') this.gesture(direction, event.sender);
     });
-    this.research.init();
-    this.curated.init();
-    this.sync.init();
-    this.reader.init();
-    this.easels.init();
-    this.live.init();
-    this.connected.init();
-    this.privacy.init();
-    this.ai.init();
-    this.capture.init();
-    this.pageTabs.init();
-    this.updates.init();
-    this.mcp.init();
-    this.sources.init();
+    timed('research', () => this.research.init());
+    timed('curated', () => this.curated.init());
+    timed('reader', () => this.reader.init());
+    timed('connected', () => this.connected.init());
+    timed('privacy', () => this.privacy.init());
+    timed('ai', () => this.ai.init());
+    timed('capture', () => this.capture.init());
+    timed('pageTabs', () => this.pageTabs.init());
+    timed('sources', () => this.sources.init());
+    // never later than this, even if no window shows (started hidden in the tray)
+    setTimeout(() => this.initDeferred(), 3_000).unref();
     initIdentityIpc();
     setGoogleSignIn(this.state.settings.googleSignIn);
 
@@ -237,6 +240,27 @@ export class Controller {
     ipcMain.handle('downloads', (event) => (this.trusted(event) ? this.downloads.status() : { items: [], active: 0 }));
 
     this.refreshMenu();
+  }
+
+  private deferredDone = false;
+
+  /**
+   * Start-up work nothing on screen needs right away: saved passwords and passkeys,
+   * easels, sync, live folders, update checks and the MCP server. Runs right after the
+   * first window is shown (its pages' renderers start well after this) or at the
+   * latest three seconds after launch.
+   */
+  private initDeferred(): void {
+    if (this.deferredDone) return;
+    this.deferredDone = true;
+    timed('passwords', () => this.passwords.init());
+    timed('passkeys', () => this.passkeys.init());
+    timed('easels', () => this.easels.init());
+    timed('sync', () => this.sync.init());
+    timed('live', () => this.live.init());
+    timed('updates', () => this.updates.init());
+    timed('mcp', () => this.mcp.init());
+    mark('deferred-ready');
   }
 
   trustedEvent(event: IpcMainInvokeEvent): boolean {
@@ -293,6 +317,7 @@ export class Controller {
       if (this.windows.size === 1) mark('window-shown');
       this.reconcileViews();
       this.broadcast();
+      setImmediate(() => this.initDeferred());
       if (this.firstRun) {
         this.firstRun = false;
         this.openInternal('chord://guide/');
@@ -470,6 +495,7 @@ export class Controller {
   flush(): void {
     this.downloads.flush();
     this.history.flush();
+    this.fulltext.flush();
     this.passwords.flush();
     this.passkeys.flush();
     this.research.flush();
@@ -525,6 +551,8 @@ export class Controller {
     this.broadcast();
     if (prev.settings.shields !== next.settings.shields) void setShields(next.settings.shields);
     if (prev.settings.smartPages && !next.settings.smartPages) this.smart.clearAll();
+    // turning page search off forgets the text already kept
+    if (prev.settings.pageSearch && !next.settings.pageSearch) this.fulltext.clear();
     if (prev.settings.passkeys !== next.settings.passkeys) this.sendAll('passkeys', this.passkeys.status());
     if (prev.settings.closeToTray !== next.settings.closeToTray) this.tray.sync(next.settings.closeToTray);
     if (prev.settings.boosts !== next.settings.boosts && JSON.stringify(prev.settings.boosts) !== JSON.stringify(next.settings.boosts)) void this.boosts.refresh();

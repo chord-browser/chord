@@ -66,7 +66,7 @@ export interface ChordConfig {
 
 export type ImportMode = 'merge' | 'replace';
 
-const SETTING_KEYS: (keyof Settings)[] = ['theme', 'smartPages', 'askDownloadPath', 'downloadDir', 'closeToTray', 'tilings', 'boosts', 'routes', 'autoPip', 'ai', 'addressBar', 'sidebarOpen', 'sidebarRail', 'sidebarWidth', 'archiveAfterHours', 'shields', 'privacy', 'searchEngine', 'googleSignIn', 'passkeys', 'littleWindows', 'peek', 'autofill', 'sourceror'];
+const SETTING_KEYS: (keyof Settings)[] = ['theme', 'smartPages', 'askDownloadPath', 'downloadDir', 'closeToTray', 'tilings', 'boosts', 'routes', 'autoPip', 'ai', 'addressBar', 'sidebarOpen', 'sidebarRail', 'sidebarWidth', 'archiveAfterHours', 'sleepAfterMinutes', 'pageSearch', 'shields', 'privacy', 'searchEngine', 'googleSignIn', 'passkeys', 'littleWindows', 'peek', 'autofill', 'sourceror'];
 
 function tabToConfig(tab: Tab): ConfigTab {
   const out: ConfigTab = { url: tab.homeUrl ?? tab.url };
@@ -175,6 +175,8 @@ export function parseConfig(text: string): ParseResult {
       if (typeof r.sidebarRail === 'boolean') settings.sidebarRail = r.sidebarRail;
       if (typeof r.sidebarWidth === 'number') settings.sidebarWidth = r.sidebarWidth;
       if (typeof r.archiveAfterHours === 'number' && r.archiveAfterHours >= 0) settings.archiveAfterHours = r.archiveAfterHours;
+      if (typeof r.pageSearch === 'boolean') settings.pageSearch = r.pageSearch;
+      if (typeof r.sleepAfterMinutes === 'number' && r.sleepAfterMinutes >= 0) settings.sleepAfterMinutes = r.sleepAfterMinutes;
       if (typeof r.shields === 'boolean') settings.shields = r.shields;
       if (typeof r.addressBar === 'boolean') settings.addressBar = r.addressBar;
       if (typeof r.smartPages === 'boolean') settings.smartPages = r.smartPages;

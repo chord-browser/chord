@@ -6,9 +6,10 @@ import { EASEL_IMAGES_DIR, RENDERER_DIR } from './paths.ts';
 /** Internal pages served as chord://<page>/ from the renderer bundle. */
 export const INTERNAL_PAGES = new Set(['downloads', 'settings', 'history', 'panel', 'guide', 'bookmarks', 'reader', 'little', 'notes', 'easel', 'peek']);
 
-/** Must run before app.whenReady(). */
+/** Must run before app.whenReady(). codeCache lets V8 keep compiled scripts of the
+ * chord:// pages (panel, peek, reader…) between loads, like it does for https. */
 export function registerInternalScheme(): void {
-  protocol.registerSchemesAsPrivileged([{ scheme: 'chord', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
+  protocol.registerSchemesAsPrivileged([{ scheme: 'chord', privileges: { standard: true, secure: true, supportFetchAPI: true, codeCache: true } }]);
 }
 
 export function serveInternalPages(ses: Session): void {

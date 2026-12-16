@@ -17,6 +17,8 @@ import type { Controller } from './controller.ts';
 import { navDomReady, navFinished, navStarted, pageLine } from './diagnostics.ts';
 
 const CONTENT_RADIUS = 10;
+/** how many times in ten minutes a crashed Keep Loaded tab is woken again */
+const REVIVE_ATTEMPTS = 4;
 
 /**
  * Owns one WebContentsView per awake tab and keeps them in sync with the
@@ -111,6 +113,10 @@ export class TabManager {
     for (const [id, view] of this.views) {
       const muted = Boolean(state.tabs[id]?.muted);
       if (view.webContents.isAudioMuted() !== muted) view.webContents.setAudioMuted(muted);
+      // Keep Loaded tabs stay fully alive out of sight: no timer throttling, no frozen
+      // background work, also while the window is hidden in the tray.
+      const throttle = !state.tabs[id]?.keepLoaded;
+      if (view.webContents.getBackgroundThrottling() !== throttle) view.webContents.setBackgroundThrottling(throttle);
       // A tab whose space now lives in another window follows it there.
       const wanted = this.windowOfTab(id, state);
       const current = this.windowOfView(id);
@@ -198,6 +204,7 @@ export class TabManager {
     view.setBorderRadius(CONTENT_RADIUS);
     view.setBackgroundColor('#ffffff');
     view.setVisible(false);
+    if (this.c.state.tabs[id]?.keepLoaded) view.webContents.setBackgroundThrottling(false);
     this.views.set(id, view);
     const host = w && w.alive() ? w : this.c.active;
     if (host && host.alive()) {
@@ -208,6 +215,25 @@ export class TabManager {
     this.wire(id, view.webContents);
     this.c.wireKeys(view.webContents);
     return view;
+  }
+
+  private readonly revivals = new Map<TabId, { count: number; since: number }>();
+
+  /** Schedules a crashed Keep Loaded tab to wake again; false once it crashed too often. */
+  private revive(id: TabId): boolean {
+    const now = Date.now();
+    const prev = this.revivals.get(id);
+    // the count starts over after ten quiet minutes
+    const count = prev && now - prev.since < 10 * 60_000 ? prev.count + 1 : 1;
+    if (count > REVIVE_ATTEMPTS) return false;
+    this.revivals.set(id, { count, since: now });
+    const delay = Math.min(60_000, 2_000 * 2 ** (count - 1));
+    pageLine(id, `keep loaded: waking again in ${delay / 1000}s (attempt ${count})`);
+    setTimeout(() => {
+      const tab = this.c.state.tabs[id];
+      if (tab?.keepLoaded && !tab.awake) this.c.apply({ type: 'tab.keepLoaded', id, on: true });
+    }, delay).unref();
+    return true;
   }
 
   destroy(id: TabId): void {
@@ -257,6 +283,7 @@ export class TabManager {
     wc.on('did-stop-loading', () => {
       navFinished(id);
       patch({ loading: false, ...navState() });
+      this.c.fulltext.loaded(id, wc);
     });
     wc.on('did-start-navigation', (details) => {
       if (details.isMainFrame && !details.isSameDocument) {
@@ -302,11 +329,18 @@ export class TabManager {
     wc.on('render-process-gone', (_e, details) => {
       pageLine(id, `renderer gone: ${details.reason} exit=${details.exitCode}`);
       if (details.reason === 'clean-exit') return;
+      // A Keep Loaded tab comes back by itself, a few times, with growing pauses: a
+      // page that keeps crashing ends up asleep and marked crashed like any other.
+      if (this.c.state.tabs[id]?.keepLoaded && this.revive(id)) {
+        this.c.apply({ type: 'tab.sleep', id });
+        return;
+      }
       patch({ crashed: true });
       this.c.apply({ type: 'tab.sleep', id });
     });
     wc.on('destroyed', () => {
       this.c.smart.clear(id);
+      this.c.fulltext.closed(id);
       if (!this.views.has(id)) return; // we closed it ourselves
       this.views.delete(id);
       this.parents.delete(id);

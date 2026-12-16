@@ -26,6 +26,7 @@ const api: ChordApi = {
   getDownloads: () => ipcRenderer.invoke('downloads'),
   onHistory: listen<{ total: number }>('history'),
   getHistory: (query: HistoryQuery) => ipcRenderer.invoke('history', query),
+  searchContent: (query) => ipcRenderer.invoke('content', query),
   getInfo: () => ipcRenderer.invoke('info'),
   onUpdates: listen<UpdateStatus>('updates'),
   getUpdates: () => ipcRenderer.invoke('updates'),

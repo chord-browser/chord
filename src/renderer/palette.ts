@@ -2,6 +2,7 @@
 
 import { presetsFor } from '../shared/tiling.ts';
 import { LIVE_KINDS, type LiveKind } from '../shared/types.ts';
+import type { FullTextHit } from '../shared/fulltext.ts';
 import type { CaptureSource, DownloadsStatus, HistoryEntry, LockPurpose, Message, SmartStatus, SpaceId, State, Tab } from '../shared/types.ts';
 import { downloadRow } from './downloads-view.ts';
 import { activeSpace, focusedTab, isLocked } from '../shared/model.ts';
@@ -42,6 +43,10 @@ api.getSmart().then((m) => {
 let historyHits: HistoryEntry[] = [];
 let historyQuery = '';
 let historyTimer = 0;
+/** full-text hits, for the query and scope in contentKey */
+let contentHits: FullTextHit[] = [];
+let contentKey = '';
+let contentTimer = 0;
 let lockTarget: { spaceId: SpaceId; purpose: LockPurpose } | null = null;
 let intent: 'new' | 'current' = 'new';
 let items: Item[] = [];
@@ -320,6 +325,19 @@ function update(): void {
       });
     }, 120);
   }
+  const wantsContent = scoped.scope === 'content' || (scoped.scope === 'all' && q.length >= 3);
+  const key = `${scoped.scope}:${q}`;
+  if (wantsContent && q.length >= 2 && key !== contentKey) {
+    window.clearTimeout(contentTimer);
+    contentTimer = window.setTimeout(() => {
+      void api.searchContent({ query: q, limit: scoped.scope === 'content' ? 40 : 4 }).then((hits) => {
+        contentKey = key;
+        contentHits = hits;
+        const now = scopeOf(input.value);
+        if (mode === 'palette' && `${now.scope}:${now.query}` === key) update();
+      });
+    }, 160);
+  }
   items = compute(input.value);
   selected = 0;
   results.replaceChildren();
@@ -357,13 +375,13 @@ function score(query: string, ...fields: string[]): number {
   return words.every((w) => text.includes(w)) ? 1 : 0;
 }
 
-/** "h ", "b ", "t " and ">" narrow the command bar to history, bookmarks, tabs or commands. */
-function scopeOf(raw: string): { scope: 'all' | 'history' | 'bookmarks' | 'tabs' | 'commands'; query: string } {
+/** "h ", "b ", "t ", "c " and ">" narrow the command bar to history, bookmarks, tabs, the text of pages read or commands. */
+function scopeOf(raw: string): { scope: 'all' | 'history' | 'bookmarks' | 'tabs' | 'content' | 'commands'; query: string } {
   const t = raw.trim();
-  const m = /^(h|b|t|history|bookmarks|bm|tabs)\s+(.*)$/i.exec(t);
+  const m = /^(h|b|t|c|history|bookmarks|bm|tabs|content)\s+(.*)$/i.exec(t);
   if (m) {
     const k = m[1].toLowerCase();
-    return { scope: k.startsWith('h') ? 'history' : k.startsWith('b') ? 'bookmarks' : 'tabs', query: m[2].trim() };
+    return { scope: k.startsWith('h') ? 'history' : k.startsWith('b') ? 'bookmarks' : k.startsWith('c') ? 'content' : 'tabs', query: m[2].trim() };
   }
   if (t.startsWith('>')) return { scope: 'commands', query: t.slice(1).trim() };
   return { scope: 'all', query: t };
@@ -510,6 +528,11 @@ function compute(raw: string): Item[] {
   const archived = scope === 'all' ? s.archived.filter((a) => !(a.spaceId && lockedSpaces.has(a.spaceId)) && score(query, a.title, a.url) > 0).slice(0, 4) : [];
     for (const a of archived) {
       out.push({ group: 'Archived', icon: faviconOf(a), title: a.title || hostOf(a.url), subtitle: hostOf(a.url), hint: 'Restore', run: () => dispatch({ type: 'archived.restore', id: a.id }) });
+    }
+  }
+  if (only('content') && query && contentKey === `${scope}:${query}`) {
+    for (const hit of contentHits.slice(0, scope === 'content' ? 40 : 4)) {
+      out.push({ group: 'In Pages You Read', icon: svg(ICONS.note, 18), title: hit.title || hostOf(hit.url), subtitle: `${hostOf(hit.url)} · ${hit.snippet}`, run: openNavigate(hit.url) });
     }
   }
   return out;

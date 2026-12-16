@@ -3,12 +3,28 @@ import * as esbuild from 'esbuild';
 import { cpSync, mkdirSync, readFileSync, writeFileSync, watch } from 'node:fs';
 
 const watchMode = process.argv.includes('--watch');
-const common = { bundle: true, sourcemap: true, logLevel: 'info', target: ['es2022'] };
+// Release builds are minified with NODE_ENV=production (smaller bundles parse and
+// compile faster at launch). `--dev` and `--watch` keep them readable. Source maps
+// are written next to the bundles either way and left out of the packaged app.
+const dev = watchMode || process.argv.includes('--dev');
+const common = {
+  bundle: true,
+  sourcemap: true,
+  logLevel: 'info',
+  target: ['es2022'],
+  minify: !dev,
+  keepNames: true,
+  define: { 'process.env.NODE_ENV': JSON.stringify(dev ? 'development' : 'production') },
+};
 
 const node = (entry, outfile) => ({ ...common, entryPoints: [entry], outfile, platform: 'node', format: 'cjs', packages: 'external' });
 
 const configs = [
+  // boot.js turns on the V8 compile cache before main.js is loaded
+  node('src/main/boot.ts', 'dist/boot.js'),
   node('src/main/index.ts', 'dist/main.js'),
+  // the utility process: feeds and the full-text index, off the main thread
+  node('src/worker/index.ts', 'dist/worker.js'),
   node('src/preload/index.ts', 'dist/preload.js'),
   node('src/preload/page.ts', 'dist/page-preload.js'),
   { ...common, entryPoints: ['src/page/sourceror.ts'], outfile: 'dist/sourceror.js', platform: 'browser', format: 'iife' },

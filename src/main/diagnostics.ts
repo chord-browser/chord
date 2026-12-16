@@ -27,6 +27,20 @@ export function mark(name: string): void {
   marks.push({ name, ms: Math.round(Date.now() - process.getCreationTime()!) });
 }
 
+// ---- start-up work: how long each manager's init() took on the main thread ----
+
+const inits: { name: string; ms: number }[] = [];
+
+/** Runs fn and records how long it blocked the main process. */
+export function timed(name: string, fn: () => void): void {
+  const t = performance.now();
+  try {
+    fn();
+  } finally {
+    inits.push({ name, ms: Math.round((performance.now() - t) * 10) / 10 });
+  }
+}
+
 export function markFirstPage(): void {
   if (firstPage) return;
   firstPage = true;
@@ -220,6 +234,8 @@ export async function collectDiagnostics(c: Controller): Promise<string> {
   lines.push('');
   lines.push('## Startup (ms after process start)');
   push('marks', marks.map((m) => `${m.name}=${m.ms}`).join(' '));
+  push('inits', inits.map((i) => `${i.name}=${i.ms}`).join(' '));
+  push('init total', Math.round(inits.reduce((sum, i) => sum + i.ms, 0)));
   push('portable', Boolean(process.env.PORTABLE_EXECUTABLE_DIR) || app.getPath('userData').endsWith('ChordData'));
   lines.push('');
   lines.push('## Main process event loop (100 ms ticks)');

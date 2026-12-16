@@ -86,7 +86,6 @@ export class SmartManager {
         this.set(id, { ...prev, media: media && (media.title || media.playing) ? media : undefined, call: call ?? undefined });
       }
     });
-    ipcMain.handle('smart', () => this.status);
   }
 
   getStatus(): SmartStatus {

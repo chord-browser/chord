@@ -1,4 +1,4 @@
-import { app, dialog, ipcMain, shell, type DownloadItem, type Session } from 'electron';
+import { app, dialog, shell, type DownloadItem, type Session } from 'electron';
 import { existsSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { basename, extname, join } from 'node:path';
@@ -36,7 +36,6 @@ export class DownloadManager {
         .map((e) => (e.state === 'progressing' ? { ...e, state: 'interrupted' as const, paused: false, canResume: false, bytesPerSecond: 0 } : e))
         .slice(0, MAX_HISTORY);
     }
-    ipcMain.handle('downloads', () => this.status());
   }
 
   /** The folder downloads go to: the chosen one if it still exists, else the system Downloads folder. */

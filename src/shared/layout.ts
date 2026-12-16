@@ -22,6 +22,8 @@ export interface LayoutInput {
   tiling?: Tiling | null;
   /** width of the side panel on the right, 0 when hidden */
   panelWidth?: number;
+  /** with the sidebar closed, keep a narrow column of tab icons (RAIL_WIDTH) on the left */
+  rail?: boolean;
 }
 
 export const PAD = 8;
@@ -29,6 +31,8 @@ export const GAP = 6;
 /** Windows and Linux draw the window controls in a strip this tall. */
 export const TITLEBAR_STRIP = 36;
 export const ADDRESS_BAR_HEIGHT = 44;
+/** the icon rail shown in place of a closed sidebar */
+export const RAIL_WIDTH = 52;
 
 /** Distance from the top of the window to the page: window controls plus the address bar. */
 export function topInsetFor(platform: string, addressBar: boolean): number {
@@ -41,7 +45,7 @@ export function computeLayout(i: LayoutInput): { content: Rect; panes: Rect[]; p
     return { content: full, panes: [full], panel: null };
   }
   const panelW = Math.max(0, i.panelWidth ?? 0);
-  const left = i.sidebarOpen ? i.sidebarWidth : PAD;
+  const left = i.sidebarOpen ? i.sidebarWidth : i.rail ? RAIL_WIDTH : PAD;
   const top = i.topInset ?? PAD;
   const content: Rect = {
     x: left,

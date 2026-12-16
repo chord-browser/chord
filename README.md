@@ -16,6 +16,10 @@ or Brave. It is young: usable daily, still unpolished in places. See the roadmap
 - **Sidebar** with the page's navigation controls, a URL pill, and the tab lists.
   Collapse it with the button in its corner or `⌘S`; while collapsed, hovering the
   left edge peeks it. Drag its right edge to resize.
+- **Tab icons when the sidebar is hidden** (Settings → General → Hidden sidebar, the
+  View menu or the command bar; off by default): with the sidebar closed, a narrow column
+  keeps your favorites, pinned and today tabs as icons, the spaces at the bottom and, at
+  the top, the button that opens the sidebar again. Hover peeking is off in this mode.
 - **Spaces**: each has its own colour, icon, pinned and today tabs. `⌘⌥←/→` or
   `Ctrl+1…9` switch, `⌘⇧N` creates one. Right-click a space for icon, colour, rename
   or delete.

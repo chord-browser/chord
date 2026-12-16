@@ -438,6 +438,8 @@ export interface Settings {
   addressBar: boolean;
   extensions: ExtensionEntry[];
   sidebarOpen: boolean;
+  /** with the sidebar closed, a narrow column of tab icons stays on the left */
+  sidebarRail: boolean;
   sidebarWidth: number;
   /** "Today" tabs that were not used for this long are archived */
   archiveAfterHours: number;

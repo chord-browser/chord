@@ -161,6 +161,7 @@ export class TabManager {
       height,
       sidebarOpen: this.c.sidebarVisible(),
       sidebarWidth: state.settings.sidebarWidth,
+      rail: state.settings.sidebarRail,
       panes: visible.length,
       topInset: this.c.topInset(),
       tiling: space.tiling ? parseTiling(space.tiling) : null,
@@ -279,7 +280,7 @@ export class TabManager {
       if (this.c.peeking) {
         // the pointer wandered into the page: the peek is over (unless it is still hugging the edge)
         if (!(input.type === 'mouseMove' && typeof m.x === 'number' && m.x <= 2)) this.c.dispatch({ type: 'sidebar.peek', on: false });
-      } else if (input.type === 'mouseMove' && typeof m.x === 'number' && m.x <= 1 && !this.c.state.settings.sidebarOpen && this.windowOfView(id)?.win.isFocused()) {
+      } else if (input.type === 'mouseMove' && typeof m.x === 'number' && m.x <= 1 && !this.c.state.settings.sidebarOpen && !this.c.state.settings.sidebarRail && this.windowOfView(id)?.win.isFocused()) {
         // the pointer reached the page's left edge: show the sidebar, like hovering the gutter does
         this.c.dispatch({ type: 'sidebar.peek', on: true });
       }

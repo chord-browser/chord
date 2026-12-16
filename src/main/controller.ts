@@ -1630,7 +1630,7 @@ function viewSignature(s: State, windows: Map<number, ChordWindow>): string {
     const space = w.space;
     perWindow.push([w.id, space.id, visiblePanes(space).join(','), isLocked(space), panelVisibleFor(s, space) ? s.settings.panelWidth : 0, space.tiling ?? '', space.focused ?? ''].join(':'));
   }
-  return [s.activeSpaceId, s.spaces.map((sp) => sp.profile ?? '').join(','), perWindow.join('#'), s.settings.sidebarOpen, s.settings.sidebarWidth, awake.sort().join(',')].join('|');
+  return [s.activeSpaceId, s.spaces.map((sp) => sp.profile ?? '').join(','), perWindow.join('#'), s.settings.sidebarOpen, s.settings.sidebarRail, s.settings.sidebarWidth, awake.sort().join(',')].join('|');
 }
 
 function isMessage(m: unknown): m is Message {

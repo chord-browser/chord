@@ -589,3 +589,11 @@ test('folders stay when empty, show up in exports and are rebuilt on import', ()
   assert.equal(g?.folder, true);
   assert.equal(membersOf(fresh, fresh.spaces[0], g!.id).length, 0);
 });
+
+test('a closed sidebar with the icon rail keeps a RAIL_WIDTH column; an open sidebar ignores it', () => {
+  const base = { width: 1000, height: 600, sidebarWidth: 260, panes: 1 };
+  assert.equal(computeLayout({ ...base, sidebarOpen: false }).panes[0].x, 8);
+  assert.equal(computeLayout({ ...base, sidebarOpen: false, rail: true }).panes[0].x, 52);
+  assert.equal(computeLayout({ ...base, sidebarOpen: false, rail: true }).panes[0].width, 1000 - 52 - 8);
+  assert.equal(computeLayout({ ...base, sidebarOpen: true, rail: true }).panes[0].x, 260);
+});

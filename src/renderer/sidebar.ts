@@ -44,6 +44,11 @@ forward.onclick = () => dispatch({ type: 'nav.forward' });
 reload.onclick = () => dispatch(focused()?.loading ? { type: 'nav.stop' } : { type: 'nav.reload' });
 urlbar.onclick = () => dispatch({ type: 'palette.open', intent: focused() ? 'current' : 'new' });
 $('#collapse').onclick = () => dispatch({ type: 'sidebar.toggle' });
+// the icon rail that stands in for a closed sidebar (Settings → Tab icons when hidden)
+$('#rail-open').append(svg(ICONS.collapse));
+$('#rail-new').append(svg(ICONS.plus));
+$('#rail-open').onclick = () => dispatch({ type: 'sidebar.toggle' });
+$('#rail-new').onclick = () => dispatch({ type: 'palette.open', intent: 'new' });
 $('#new-tab').onclick = () => dispatch({ type: 'palette.open', intent: 'new' });
 $('#clear-today').onclick = () => dispatch({ type: 'today.clear' });
 $('#add-space').onclick = () => dispatch({ type: 'space.create' });
@@ -88,7 +93,7 @@ function setPeek(on: boolean): void {
   dispatch({ type: 'sidebar.peek', on });
 }
 $('#edge').addEventListener('mouseenter', () => {
-  if (state && !state.settings.sidebarOpen) setPeek(true);
+  if (state && !state.settings.sidebarOpen && !state.settings.sidebarRail) setPeek(true);
 });
 $('#sidebar').addEventListener('mouseleave', () => {
   if (!peeking) return;
@@ -754,6 +759,7 @@ function render(): void {
   applyTheme(s.settings.theme, space);
   document.documentElement.style.setProperty('--sidebar-width', `${s.settings.sidebarWidth}px`);
   document.body.classList.toggle('sidebar-closed', !s.settings.sidebarOpen);
+  document.body.classList.toggle('rail', s.settings.sidebarRail);
   if (s.settings.sidebarOpen && peeking) setPeek(false);
 
   document.body.classList.toggle('space-locked', isLocked(space));
@@ -807,10 +813,13 @@ function render(): void {
   $('#pinned-divider').classList.toggle('hidden', pinnedRows.length === 0);
   syncChildren($('#today'), rows(space.today, false), rowKey, makeRow, updateRow);
 
+  if (!s.settings.sidebarOpen && s.settings.sidebarRail) renderRail(s, space);
+
   const spaceKey = s.spaces.map((sp) => `${sp.id}${sp.name}${sp.color}${sp.icon ?? ''}${sp.lock ? (isLocked(sp) ? 'L' : 'U') : ''}`).join('|') + s.activeSpaceId;
   if (spaceKey !== lastSpaceKey) {
     lastSpaceKey = spaceKey;
     syncChildren($('#spaces'), s.spaces, (sp) => sp.id, makeSpaceDot, (el, sp) => updateSpaceDot(el, sp, s));
+    syncChildren($('#rail-spaces'), s.spaces, (sp) => sp.id, makeSpaceDot, (el, sp) => updateSpaceDot(el, sp, s));
   }
   $('#stage').classList.toggle('empty', visiblePanes(space).length === 0);
   renderGutters(s, space);
@@ -1096,6 +1105,50 @@ function updateFavorite(el: HTMLElement, tab: Tab, space: Space): void {
   setIconKey(el.querySelector('.icon-slot') as HTMLElement, iconKey(tab, false), () => makeIcon(tab, false));
 }
 
+// ---- icon rail: the tabs of a closed sidebar, as icons only ----
+
+type RailItem = { kind: 'tab'; tab: Tab } | { kind: 'sep'; id: string };
+
+function renderRail(s: State, space: Space): void {
+  const favs = s.favorites.map((id) => s.tabs[id]).filter(Boolean);
+  syncChildren($('#rail-favorites'), favs, (t) => t.id, makeRailTab, (el, t) => updateRailTab(el, t, space));
+  setClass($('#rail-favorites'), 'hidden', favs.length === 0);
+  const items: RailItem[] = [];
+  if (!isLocked(space)) {
+    const pinned = space.pinned.map((id) => s.tabs[id]).filter(Boolean);
+    const today = space.today.map((id) => s.tabs[id]).filter(Boolean);
+    for (const tab of pinned) items.push({ kind: 'tab', tab });
+    if (pinned.length && today.length) items.push({ kind: 'sep', id: 'sep' });
+    for (const tab of today) items.push({ kind: 'tab', tab });
+  }
+  syncChildren(
+    $('#rail-tabs'),
+    items,
+    (i) => (i.kind === 'tab' ? i.tab.id : `-${i.id}`),
+    (i) => (i.kind === 'tab' ? makeRailTab(i.tab) : h('div', { class: 'rail-sep' })),
+    (el, i) => {
+      if (i.kind === 'tab') updateRailTab(el, i.tab, space);
+    },
+  );
+}
+
+function makeRailTab(tab: Tab): HTMLElement {
+  const el = h('div', { class: 'rail-tab', 'data-id': tab.id }, h('span', { class: 'icon-slot' }), h('span', { class: 'rail-audio' }));
+  tabEvents(el);
+  return el;
+}
+
+function updateRailTab(el: HTMLElement, tab: Tab, space: Space): void {
+  setClass(el, 'active', space.panes.includes(tab.id));
+  setClass(el, 'asleep', !tab.awake);
+  setClass(el, 'kept', Boolean(tab.keepLoaded));
+  setClass(el, 'crashed', Boolean(tab.crashed));
+  setClass(el, 'audible', Boolean(tab.audible && !tab.muted));
+  const tip = `${tab.name || tab.title || hostOf(tab.url)}\n${tab.url}${tab.keepLoaded ? '\nKept loaded' : ''}`;
+  if (el.title !== tip) el.title = tip;
+  setIconKey(el.querySelector('.icon-slot') as HTMLElement, iconKey(tab, true), () => makeIcon(tab, true));
+}
+
 // ---- space switcher ----
 
 function makeSpaceDot(space: Space): HTMLElement {
@@ -1219,7 +1272,7 @@ function renderGutters(s: State, space: Space): void {
     return;
   }
   if (n < 2) {
-    const { content, panel } = computeLayout({ width: window.innerWidth, height: window.innerHeight, sidebarOpen: s.settings.sidebarOpen || peeking, sidebarWidth: s.settings.sidebarWidth, panes: 1, topInset: topInsetFor(api.platform, s.settings.addressBar), panelWidth: s.settings.panelWidth });
+    const { content, panel } = computeLayout({ width: window.innerWidth, height: window.innerHeight, sidebarOpen: s.settings.sidebarOpen || peeking, sidebarWidth: s.settings.sidebarWidth, rail: s.settings.sidebarRail, panes: 1, topInset: topInsetFor(api.platform, s.settings.addressBar), panelWidth: s.settings.panelWidth });
     gutters.replaceChildren(panel ? panelGutter(content, panel) : '');
     return;
   }
@@ -1228,7 +1281,7 @@ function renderGutters(s: State, space: Space): void {
     width: window.innerWidth,
     height: window.innerHeight,
     sidebarOpen: s.settings.sidebarOpen || peeking,
-    sidebarWidth: s.settings.sidebarWidth,
+    sidebarWidth: s.settings.sidebarWidth, rail: s.settings.sidebarRail,
     panes: n,
     topInset: topInsetFor(api.platform, s.settings.addressBar),
     tiling,

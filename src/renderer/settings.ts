@@ -47,6 +47,7 @@ const sArchive = $<HTMLSelectElement>('#s-archive');
 const sEngine = $<HTMLSelectElement>('#s-engine');
 const sShields = $<HTMLInputElement>('#s-shields');
 const sAddressBar = $<HTMLInputElement>('#s-addressbar');
+const sRail = $<HTMLInputElement>('#s-rail');
 const sSmart = $<HTMLInputElement>('#s-smart');
 const sAskDl = $<HTMLInputElement>('#s-askdl');
 const sTray = $<HTMLInputElement>('#s-tray');
@@ -87,6 +88,7 @@ document.querySelectorAll<HTMLDetailsElement>('details.s-adv').forEach((d) => {
   });
 });
 sAddressBar.onchange = () => dispatch({ type: 'settings.update', patch: { addressBar: sAddressBar.checked } });
+sRail.onchange = () => dispatch({ type: 'settings.update', patch: { sidebarRail: sRail.checked } });
 sSmart.onchange = () => dispatch({ type: 'settings.update', patch: { smartPages: sSmart.checked } });
 sAskDl.onchange = () => dispatch({ type: 'settings.update', patch: { askDownloadPath: sAskDl.checked } });
 sTray.onchange = () => dispatch({ type: 'settings.update', patch: { closeToTray: sTray.checked } });
@@ -334,6 +336,7 @@ function fillSettings(): void {
   sGoogle.value = s.settings.googleSignIn;
   sShields.checked = s.settings.shields;
   sAddressBar.checked = s.settings.addressBar;
+  sRail.checked = s.settings.sidebarRail;
   sSmart.checked = s.settings.smartPages;
   sAskDl.checked = s.settings.askDownloadPath;
   sTray.checked = s.settings.closeToTray;

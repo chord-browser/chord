@@ -66,7 +66,7 @@ export interface ChordConfig {
 
 export type ImportMode = 'merge' | 'replace';
 
-const SETTING_KEYS: (keyof Settings)[] = ['theme', 'smartPages', 'askDownloadPath', 'downloadDir', 'closeToTray', 'tilings', 'boosts', 'routes', 'autoPip', 'ai', 'addressBar', 'sidebarOpen', 'sidebarWidth', 'archiveAfterHours', 'shields', 'privacy', 'searchEngine', 'googleSignIn', 'passkeys', 'littleWindows', 'peek', 'autofill', 'sourceror'];
+const SETTING_KEYS: (keyof Settings)[] = ['theme', 'smartPages', 'askDownloadPath', 'downloadDir', 'closeToTray', 'tilings', 'boosts', 'routes', 'autoPip', 'ai', 'addressBar', 'sidebarOpen', 'sidebarRail', 'sidebarWidth', 'archiveAfterHours', 'shields', 'privacy', 'searchEngine', 'googleSignIn', 'passkeys', 'littleWindows', 'peek', 'autofill', 'sourceror'];
 
 function tabToConfig(tab: Tab): ConfigTab {
   const out: ConfigTab = { url: tab.homeUrl ?? tab.url };
@@ -172,6 +172,7 @@ export function parseConfig(text: string): ParseResult {
     if (isRecord(raw.settings)) {
       const r = raw.settings;
       if (typeof r.sidebarOpen === 'boolean') settings.sidebarOpen = r.sidebarOpen;
+      if (typeof r.sidebarRail === 'boolean') settings.sidebarRail = r.sidebarRail;
       if (typeof r.sidebarWidth === 'number') settings.sidebarWidth = r.sidebarWidth;
       if (typeof r.archiveAfterHours === 'number' && r.archiveAfterHours >= 0) settings.archiveAfterHours = r.archiveAfterHours;
       if (typeof r.shields === 'boolean') settings.shields = r.shields;

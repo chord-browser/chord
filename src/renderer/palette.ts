@@ -412,6 +412,7 @@ function compute(raw: string): Item[] {
   const commands: { title: string; keywords?: string; subtitle?: string; when?: boolean; run: () => void }[] = [
     { title: 'New Space', run: () => dispatch({ type: 'space.create' }) },
     { title: s.settings.sidebarOpen ? 'Hide Sidebar' : 'Show Sidebar', keywords: 'toggle sidebar', subtitle: '⌘S', run: () => dispatch({ type: 'sidebar.toggle' }) },
+    { title: s.settings.sidebarRail ? 'Hidden Sidebar: Nothing' : 'Hidden Sidebar: Tab Icons', keywords: 'sidebar rail icons collapsed compact toolbar vertical', subtitle: s.settings.sidebarRail ? 'Hide the column of tab icons too' : 'Keep the tabs as a column of icons when the sidebar is hidden', run: () => dispatch({ type: 'settings.update', patch: { sidebarRail: !s.settings.sidebarRail } }) },
     { title: current?.kind === 'pinned' ? 'Unpin Tab' : 'Pin Tab', keywords: 'pin', subtitle: '⌘D', when: !!current && current.kind !== 'favorite', run: () => dispatch({ type: 'tab.togglePin' }) },
     { title: 'Add Tab to Favorites', keywords: 'favorite star', when: !!current && current.kind !== 'favorite', run: () => dispatch({ type: 'tab.favorite', id: current!.id }) },
     { title: current?.keepLoaded ? 'Stop Keeping Tab Loaded' : 'Keep Tab Loaded', keywords: 'keep loaded background always awake sleep', subtitle: current?.keepLoaded ? 'Lets it sleep and be archived again' : 'Loads at launch and in the background, never archived', when: !!current, run: () => dispatch({ type: 'tab.keepLoaded', id: current!.id, on: !current!.keepLoaded }) },

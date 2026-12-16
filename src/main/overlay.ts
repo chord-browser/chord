@@ -93,7 +93,7 @@ export class Overlay {
     if (!this.view || !this.mode || !this.w.alive()) return;
     const { width, height } = this.w.win.getContentBounds();
     const { settings } = this.c.state;
-    const { content } = computeLayout({ width, height, sidebarOpen: this.c.sidebarVisible(), sidebarWidth: settings.sidebarWidth, panes: 1, topInset: this.c.topInset(), panelWidth: this.w.panel.width() });
+    const { content } = computeLayout({ width, height, sidebarOpen: this.c.sidebarVisible(), sidebarWidth: settings.sidebarWidth, rail: settings.sidebarRail, panes: 1, topInset: this.c.topInset(), panelWidth: this.w.panel.width() });
     if (this.mode !== 'find') {
       this.view.setBounds(content);
     } else {

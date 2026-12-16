@@ -78,6 +78,7 @@ export function buildAppMenu(c: Controller): void {
       label: 'View',
       submenu: [
         { label: 'Toggle Sidebar', accelerator: 'CmdOrCtrl+S', click: d({ type: 'sidebar.toggle' }) },
+        { label: 'Tab Icons When the Sidebar Is Hidden', type: 'checkbox', checked: c.state.settings.sidebarRail, click: () => c.apply({ type: 'settings.update', patch: { sidebarRail: !c.state.settings.sidebarRail } }) },
         { label: 'Show Address Bar', type: 'checkbox', checked: c.state.settings.addressBar, accelerator: 'CmdOrCtrl+Shift+L', click: () => c.apply({ type: 'settings.update', patch: { addressBar: !c.state.settings.addressBar } }) },
         { label: 'Settings…', accelerator: isMac ? undefined : 'Ctrl+,', click: d({ type: 'settings.open' }) },
         { label: 'Downloads', accelerator: 'CmdOrCtrl+Shift+J', click: d({ type: 'downloads.open' }) },

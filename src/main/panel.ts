@@ -63,7 +63,7 @@ export class PanelManager {
     if (!this.view || !this.w.alive() || this.width() === 0) return;
     const { width, height } = this.w.win.getContentBounds();
     const { settings } = this.c.state;
-    const { panel } = computeLayout({ width, height, sidebarOpen: this.c.sidebarVisible(), sidebarWidth: settings.sidebarWidth, panes: 1, topInset: this.c.topInset(), panelWidth: this.width() });
+    const { panel } = computeLayout({ width, height, sidebarOpen: this.c.sidebarVisible(), sidebarWidth: settings.sidebarWidth, rail: settings.sidebarRail, panes: 1, topInset: this.c.topInset(), panelWidth: this.width() });
     if (panel) this.view.setBounds(panel);
   }
 

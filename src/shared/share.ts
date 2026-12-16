@@ -70,7 +70,7 @@ footer{margin-top:40px;color:var(--muted);font-size:13px}footer a{color:var(--mu
 .dot{width:14px;height:14px;border-radius:50%;display:inline-block}
 `;
 
-const CHORD = 'https://ingmmo.com/chord/';
+const CHORD = 'https://chord-browser.github.io/chord/';
 
 function favicon(url: string): string {
   return `https://icons.duckduckgo.com/ip3/${esc(host(url))}.ico`;

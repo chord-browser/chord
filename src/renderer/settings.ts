@@ -462,10 +462,10 @@ const RUNTIME_NAMES: Record<string, string> = {
   'tldts-experimental': 'tldts (public suffix list parsing)',
 };
 const openExternal = (url: string) => dispatch({ type: 'open.external', url });
-$('#a-site').onclick = () => openExternal('https://ingmmo.com/chord/');
+$('#a-site').onclick = () => openExternal('https://chord-browser.github.io/chord/');
 $('#a-guide').onclick = () => dispatch({ type: 'guide.open' });
-$('#a-github').onclick = () => openExternal('https://github.com/sirmmo/chord');
-$('#a-releases').onclick = () => openExternal('https://github.com/sirmmo/chord/releases');
+$('#a-github').onclick = () => openExternal('https://github.com/chord-browser/chord');
+$('#a-releases').onclick = () => openExternal('https://github.com/chord-browser/chord/releases');
 $('#a-diag').onclick = () => dispatch({ type: 'diagnostics.copy' });
 $('#s-diag').onclick = () => dispatch({ type: 'diagnostics.copy' });
 

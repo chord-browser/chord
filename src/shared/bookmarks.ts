@@ -230,7 +230,7 @@ footer{margin-top:28px;color:var(--muted);font-size:12px}footer a{color:inherit}
 <ul id="list">
 ${rows || '<li>nothing public yet</li>'}
 </ul>
-<footer>published with <a href="https://ingmmo.com/chord/">chord</a> · follow this page as a curator in chord</footer>
+<footer>published with <a href="https://chord-browser.github.io/chord/">chord</a> · follow this page as a curator in chord</footer>
 </main>
 <script>${SEARCH_SCRIPT}</script>
 </body>
@@ -291,7 +291,7 @@ footer{max-width:960px;margin:0 auto;padding:10px 12px 30px;font-size:11px;color
 ${rows || '<p>Nothing public yet.</p>'}
 </div>
 <aside>
-<div class="box">Links ${esc(opts.user)} bookmarked publicly with <a href="https://ingmmo.com/chord/">Chord</a>. Follow them: paste this page's address into a curated space, or subscribe to the <a href="feed.xml">RSS feed</a>.</div>
+<div class="box">Links ${esc(opts.user)} bookmarked publicly with <a href="https://chord-browser.github.io/chord/">Chord</a>. Follow them: paste this page's address into a curated space, or subscribe to the <a href="feed.xml">RSS feed</a>.</div>
 <h4>Topics</h4>
 <ul id="chips">${topics || '<li>none yet</li>'}</ul>
 </aside>
@@ -353,7 +353,7 @@ footer{margin-top:40px;color:var(--muted);font-size:13px}footer a{color:inherit}
 <ul id="list">
 ${rows || '<li class="empty">Nothing public yet.</li>'}
 </ul>
-<footer>Published with <a href="https://ingmmo.com/chord/">Chord</a>. Follow this page as a curator in Chord: paste its address into a curated space.</footer>
+<footer>Published with <a href="https://chord-browser.github.io/chord/">Chord</a>. Follow this page as a curator in Chord: paste its address into a curated space.</footer>
 </main>
 <script>
 (function(){var q=document.getElementById('q'),chips=document.getElementById('chips'),items=[].slice.call(document.querySelectorAll('.bm')),tag='';

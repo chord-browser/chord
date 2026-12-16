@@ -13,7 +13,7 @@ app.setName('Chord');
 // Present as plain Chromium everywhere (see identity.ts): set before any session exists.
 rememberElectronUserAgent(app.userAgentFallback);
 app.userAgentFallback = plainChromiumUserAgent(app.userAgentFallback);
-app.setAboutPanelOptions({ applicationName: 'Chord', applicationVersion: app.getVersion(), website: 'https://ingmmo.com/chord/', copyright: 'MIT licensed · github.com/sirmmo/chord' });
+app.setAboutPanelOptions({ applicationName: 'Chord', applicationVersion: app.getVersion(), website: 'https://chord-browser.github.io/chord/', copyright: 'MIT licensed · github.com/chord-browser/chord' });
 registerInternalScheme();
 
 // The Windows portable build (electron-builder "portable" target) sets this to the

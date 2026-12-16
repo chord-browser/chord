@@ -4,7 +4,7 @@ import type { UpdateChannel, UpdateStatus } from '../shared/types.ts';
 import { assetFor, compareVersions } from '../shared/version.ts';
 import type { Controller } from './controller.ts';
 
-const REPO = 'sirmmo/chord';
+const REPO = 'chord-browser/chord';
 const RELEASES = `https://github.com/${REPO}/releases`;
 const FIRST_CHECK_MS = 30_000;
 const CHECK_EVERY_MS = 6 * 3600_000;

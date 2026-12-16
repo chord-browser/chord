@@ -70,7 +70,7 @@
     "artifactName": "Chord-${version}-${os}-${arch}.${ext}",
     "publish": {
       "provider": "github",
-      "owner": "sirmmo",
+      "owner": "chord-browser",
       "repo": "chord"
     },
     "nsis": {
@@ -95,7 +95,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/sirmmo/chord.git"
+    "url": "https://github.com/chord-browser/chord.git"
   },
-  "homepage": "https://ingmmo.com/chord/"
+  "homepage": "https://chord-browser.github.io/chord/"
 }

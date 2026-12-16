@@ -6,7 +6,7 @@ split view, auto-archiving, and built-in ad and tracker blocking.
 
 A *chord* is the straight line between two points on an arc.
 
-Website: https://ingmmo.com/chord/ · Downloads: https://github.com/sirmmo/chord/releases/latest
+Website: https://chord-browser.github.io/chord/ · Downloads: https://github.com/chord-browser/chord/releases/latest
 
 Chord is built on Electron, so pages render with Chromium exactly as in Arc, Chrome
 or Brave. It is young: usable daily, still unpolished in places. See the roadmap for what is missing.
@@ -298,7 +298,7 @@ URL strings or objects with `url`, `title` and `favicon`:
       "name": "Work",
       "color": "#ff6b6b",
       "icon": "💼",
-      "pinned": [{ "url": "https://github.com/sirmmo/chord", "title": "Chord" }],
+      "pinned": [{ "url": "https://github.com/chord-browser/chord", "title": "Chord" }],
       "today": ["https://news.ycombinator.com"]
     }
   ],
@@ -362,13 +362,13 @@ free "Antonio" font for the full effect; without it a condensed system font is u
 
 On Windows and Linux use `Ctrl` for `⌘` and `Alt` for `⌥`; there `Alt+1…9` jumps to a space
 (`Ctrl+1…9` is taken by tabs). New to this kind of browser? Help → Getting Started opens a
-short guide (`chord://guide`), also at https://ingmmo.com/chord/guide.html.
+short guide (`chord://guide`), also at https://chord-browser.github.io/chord/guide.html.
 
 ## Install
 
 Installers for macOS (one universal `.dmg` for Apple Silicon and Intel, macOS 13 or later; a
 `-legacy.dmg` built on Electron 43 for macOS 12 Monterey), Windows and Linux are attached to each
-[release](https://github.com/sirmmo/chord/releases/latest). They are not signed or
+[release](https://github.com/chord-browser/chord/releases/latest). They are not signed or
 notarised yet: on macOS run `xattr -cr /Applications/Chord.app` once if the app refuses
 to open; on Windows choose "More info → Run anyway" in SmartScreen.
 

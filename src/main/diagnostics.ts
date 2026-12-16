@@ -267,7 +267,7 @@ export async function copyDiagnostics(c: Controller): Promise<void> {
 /** Warn once per launch when an old Intel-only build runs translated on an Apple Silicon Mac. */
 export function warnIfTranslated(c: Controller): void {
   if (!isMac || !app.runningUnderARM64Translation || !c.win) return;
-  const universal = `https://github.com/sirmmo/chord/releases/latest/download/Chord-${app.getVersion()}-mac-universal.dmg`;
+  const universal = `https://github.com/chord-browser/chord/releases/latest/download/Chord-${app.getVersion()}-mac-universal.dmg`;
   void dialog.showMessageBox(c.win, {
     type: 'warning',
     message: 'Chord is running through Rosetta: this is the Intel build on an Apple Silicon Mac',

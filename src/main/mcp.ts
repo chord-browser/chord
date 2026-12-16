@@ -129,7 +129,7 @@ export class McpManager {
   }
 
   openDocs(): void {
-    void shell.openExternal('https://ingmmo.com/chord/#mcp');
+    void shell.openExternal('https://chord-browser.github.io/chord/#mcp');
   }
 
   // ---- HTTP ----

@@ -290,7 +290,7 @@ export class SyncManager {
         [s.publicRepo, 'feed.xml', renderFeed(state.bookmarks, site)],
         [s.publicRepo, 'index.html', renderLinkroll(state.bookmarks, site)],
         [s.publicRepo, '.nojekyll', ''],
-        [s.publicRepo, 'README.md', `# Bookmarks\n\nLinks bookmarked publicly with [Chord](https://ingmmo.com/chord/). Browse them at ${site.siteUrl} or follow feed.xml.\n`],
+        [s.publicRepo, 'README.md', `# Bookmarks\n\nLinks bookmarked publicly with [Chord](https://chord-browser.github.io/chord/). Browse them at ${site.siteUrl} or follow feed.xml.\n`],
       ];
       // the vault, when password sync is on: a KeePass file, rebuilt only when an entry changed
       const vaultSig = this.c.passwords.vaultSignature();

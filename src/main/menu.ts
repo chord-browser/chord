@@ -146,7 +146,7 @@ export function buildAppMenu(c: Controller): void {
       role: 'help',
       submenu: [
         { label: 'Getting Started', click: d({ type: 'guide.open' }) },
-        { label: 'Chord on GitHub', click: () => shell.openExternal('https://github.com/sirmmo/chord') },
+        { label: 'Chord on GitHub', click: () => shell.openExternal('https://github.com/chord-browser/chord') },
         { label: 'Set Chord as Default Browser', click: d({ type: 'app.setDefaultBrowser' }) },
         sep,
         { label: 'Check for Updates…', click: d({ type: 'update.check' }) },

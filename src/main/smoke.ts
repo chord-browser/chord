@@ -1,4 +1,4 @@
-import { app, session } from 'electron';
+import { app, session, type WebContents } from 'electron';
 import { writeFileSync } from 'node:fs';
 import type { Controller } from './controller.ts';
 import { failedInits, mainErrorTexts, startupMarks } from './diagnostics.ts';
@@ -21,6 +21,18 @@ export const SMOKE = {
   url: process.env.CHORD_SMOKE_URL ?? '',
   word: process.env.CHORD_SMOKE_WORD ?? '',
 };
+
+/** What pages said while the smoke test ran: a page hook that failed to install shows up here. */
+const pageProblems: string[] = [];
+if (SMOKE.report) {
+  app.on('web-contents-created', (_e, wc: WebContents) => {
+    wc.on('console-message', (e) => {
+      const { message } = e as unknown as { message: string };
+      if (/hook not installed|is not defined/i.test(message)) pageProblems.push(`${wc.getURL()}: ${message}`.slice(0, 300));
+    });
+    wc.on('preload-error', (_ev, path, err) => pageProblems.push(`preload ${path}: ${err.message}`.slice(0, 300)));
+  });
+}
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -66,6 +78,14 @@ export async function runSmoke(c: Controller): Promise<void> {
   } catch (err) {
     result.exception = err instanceof Error ? `${err.message}\n${err.stack ?? ''}` : String(err);
   }
+  if (SMOKE.url) {
+    // the page hooks (media, calls, passkeys, privacy) installed and talking to Chord
+    const tab = Object.values(c.state.tabs).find((t) => t.url.startsWith(SMOKE.url));
+    const wc = tab ? c.tabs.get(tab.id)?.webContents : undefined;
+    if (wc) checks.pageHooks = (await wc.executeJavaScript(`Boolean(window[Symbol.for('chord.smart')]) && typeof navigator.mediaDevices?.getUserMedia === 'function'`).catch(() => false)) === true;
+  }
+  checks.noPageProblems = pageProblems.length === 0;
+  result.pageProblems = pageProblems;
   const failed = failedInits();
   const errors = mainErrorTexts();
   checks.noFailedInits = failed.length === 0;

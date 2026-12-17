@@ -26,7 +26,11 @@ const configs = [
   // the utility process: feeds and the full-text index, off the main thread
   node('src/worker/index.ts', 'dist/worker.js'),
   node('src/preload/index.ts', 'dist/preload.js'),
-  node('src/preload/page.ts', 'dist/page-preload.js'),
+  // The page preload hands some of its functions to the page as source text (stealth,
+  // media, passkey and privacy hooks run in the page's own world). keepNames would wrap
+  // them in calls to a helper that only exists in the preload, and every hook would
+  // fail with "n is not defined" (it did in 0.46.0–0.47.1), so not here.
+  { ...node('src/preload/page.ts', 'dist/page-preload.js'), keepNames: false },
   { ...common, entryPoints: ['src/page/sourceror.ts'], outfile: 'dist/sourceror.js', platform: 'browser', format: 'iife' },
   { ...common, entryPoints: ['src/renderer/sidebar.ts', 'src/renderer/palette.ts', 'src/renderer/downloads.ts', 'src/renderer/settings.ts', 'src/renderer/history.ts', 'src/renderer/bookmarks.ts', 'src/renderer/reader.ts', 'src/renderer/little.ts', 'src/renderer/notes.ts', 'src/renderer/easel.ts', 'src/renderer/peek.ts', 'src/renderer/guide.ts', 'src/renderer/panel.ts'], outdir: 'dist/renderer', platform: 'browser', format: 'iife' },
 ];

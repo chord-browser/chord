@@ -44,6 +44,18 @@ forward.onclick = () => dispatch({ type: 'nav.forward' });
 reload.onclick = () => dispatch(focused()?.loading ? { type: 'nav.stop' } : { type: 'nav.reload' });
 urlbar.onclick = () => dispatch({ type: 'palette.open', intent: focused() ? 'current' : 'new' });
 $('#collapse').onclick = () => dispatch({ type: 'sidebar.toggle' });
+// right-click: hide to a column of tab icons, or completely (there is no View menu on Windows)
+for (const sel of ['#collapse', '#rail-open']) {
+  $(sel).oncontextmenu = (e: MouseEvent) => {
+    e.preventDefault();
+    dispatch({ type: 'sidebar.modeMenu' });
+  };
+}
+// ☰: Windows and Linux have no menu bar, so the whole menu opens from here
+for (const sel of ['#menu-btn', '#rail-menu']) {
+  $(sel).append(svg(ICONS.menu));
+  $(sel).onclick = () => dispatch({ type: 'app.menu' });
+}
 // the icon rail that stands in for a closed sidebar (Settings → Tab icons when hidden)
 $('#rail-open').append(svg(ICONS.collapse));
 $('#rail-new').append(svg(ICONS.plus));

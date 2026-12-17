@@ -16,6 +16,11 @@ or Brave. It is young: usable daily, still unpolished in places. See the roadmap
 - **Sidebar** with the page's navigation controls, a URL pill, and the tab lists.
   Collapse it with the button in its corner or `⌘S`; while collapsed, hovering the
   left edge peeks it. Drag its right edge to resize.
+- **☰ menu on Windows and Linux**: their windows have no menu bar, so the ☰ button at
+  the top of the sidebar (and of the icon rail) opens the whole menu: Downloads,
+  History, Bookmarks and Settings first, how the sidebar hides, then File, Edit, View,
+  Tabs, Spaces and Help. Right-click the hide/show sidebar button to choose between a
+  column of tab icons and hiding it completely.
 - **Tab icons when the sidebar is hidden** (Settings → General → Hidden sidebar, the
   View menu or the command bar; off by default): with the sidebar closed, a narrow column
   keeps your favorites, pinned and today tabs as icons, the spaces at the bottom and, at

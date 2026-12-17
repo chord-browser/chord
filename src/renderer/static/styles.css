@@ -574,3 +574,5 @@ body.space-locked .lists { display: none; }
 .group-header.live .live-btn:hover { background: var(--hover); color: var(--fg); }
 .group-header.live-error .live-btn { color: var(--danger); }
 .group-header.live .close { display: none; }
+/* macOS has the menu bar; Windows and Linux get the ☰ button instead */
+.platform-darwin #menu-btn, .platform-darwin #rail-menu { display: none; }

@@ -796,6 +796,8 @@ export type Command =
   | { type: 'tab.mute'; id: TabId }
   | { type: 'tab.contextmenu'; id: TabId }
   | { type: 'space.contextmenu'; id: SpaceId }
+  | { type: 'app.menu' }
+  | { type: 'sidebar.modeMenu' }
   | { type: 'space.rename'; id: SpaceId; name: string }
   | { type: 'nav.back' }
   | { type: 'nav.forward' }
@@ -950,7 +952,7 @@ export type Command =
   | { type: 'sources.focus'; spaceId: SpaceId; kind: string; id: string };
 
 export const COMMAND_TYPES: ReadonlySet<string> = new Set<Command['type']>([
-  'tab.navigate', 'tab.home', 'tab.duplicate', 'tab.mute', 'tab.contextmenu', 'space.contextmenu', 'space.rename',
+  'tab.navigate', 'tab.home', 'tab.duplicate', 'tab.mute', 'tab.contextmenu', 'space.contextmenu', 'app.menu', 'sidebar.modeMenu', 'space.rename',
   'nav.back', 'nav.forward', 'nav.reload', 'nav.stop',
   'page.translate', 'palette.open', 'palette.close', 'settings.open', 'sidebar.peek', 'find.open', 'find.query', 'find.close',
   'url.copy', 'devtools.toggle', 'zoom.in', 'zoom.out', 'zoom.reset', 'open.external', 'app.setDefaultBrowser',

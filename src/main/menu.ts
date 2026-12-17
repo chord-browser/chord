@@ -160,7 +160,53 @@ export function buildAppMenu(c: Controller): void {
     },
   ];
   shortcutList = applyShortcuts(template, c.state.settings.shortcuts ?? {});
+  lastTemplate = template;
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+}
+
+let lastTemplate: MenuItemConstructorOptions[] = [];
+
+/** How the sidebar hides: as a column of tab icons, or completely. */
+function sidebarModeItems(c: Controller): MenuItemConstructorOptions[] {
+  const s = c.state.settings;
+  const hideAs = (rail: boolean) => () => {
+    c.apply({ type: 'settings.update', patch: { sidebarRail: rail } });
+    if (s.sidebarOpen) c.dispatch({ type: 'sidebar.toggle' });
+  };
+  return [
+    ...(s.sidebarOpen ? [] : [{ label: 'Show Sidebar', click: () => c.dispatch({ type: 'sidebar.toggle' }) } as MenuItemConstructorOptions]),
+    { label: 'Collapse to Tab Icons', type: 'checkbox', checked: s.sidebarRail, click: hideAs(true) },
+    { label: 'Hide Sidebar Completely', type: 'checkbox', checked: !s.sidebarRail, click: hideAs(false) },
+  ];
+}
+
+/** Right-click on the button that hides or shows the sidebar. */
+export function sidebarModeMenu(c: Controller): void {
+  if (!c.win) return;
+  Menu.buildFromTemplate(sidebarModeItems(c)).popup({ window: c.win });
+}
+
+/**
+ * The ☰ button of the sidebar and of the icon rail. Windows and Linux windows have no
+ * menu bar (the title bar is Chord's own), so this is where the whole menu lives there:
+ * the pages people look for first, how the sidebar hides, then every menu.
+ */
+export function chordMenu(c: Controller): void {
+  if (!c.win) return;
+  const d = (m: Message) => () => c.dispatch(m);
+  const items: MenuItemConstructorOptions[] = [
+    { label: 'New Tab…', click: d({ type: 'palette.open', intent: 'new' }) },
+    sep,
+    { label: 'Downloads', click: d({ type: 'downloads.open' }) },
+    { label: 'History', click: d({ type: 'history.open' }) },
+    { label: 'Bookmarks', click: d({ type: 'bookmarks.open' }) },
+    { label: 'Settings…', click: d({ type: 'settings.open' }) },
+    sep,
+    ...sidebarModeItems(c),
+    sep,
+    ...lastTemplate.filter((top) => Array.isArray(top.submenu)).map((top) => ({ label: top.label ?? (top.role === 'help' ? 'Help' : String(top.role ?? '')), submenu: top.submenu })),
+  ];
+  Menu.buildFromTemplate(items).popup({ window: c.win });
 }
 
 let shortcutList: ShortcutInfo[] = [];

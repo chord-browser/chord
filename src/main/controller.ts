@@ -20,7 +20,7 @@ import { McpManager } from './mcp.ts';
 import { SourcesManager } from './sources.ts';
 import { initIdentityIpc, setGoogleSignIn } from './identity.ts';
 import { setShields } from './session.ts';
-import { buildAppMenu, menuShortcuts, spaceContextMenu, tabContextMenu, groupContextMenu } from './menu.ts';
+import { buildAppMenu, chordMenu, menuShortcuts, sidebarModeMenu, spaceContextMenu, tabContextMenu, groupContextMenu } from './menu.ts';
 import { acceleratorFromInput } from '../shared/shortcuts.ts';
 import { LinkPreviews } from './preview.ts';
 import { Translator } from './translate.ts';
@@ -702,6 +702,12 @@ export class Controller {
         return;
       case 'space.contextmenu':
         spaceContextMenu(this, cmd.id);
+        return;
+      case 'app.menu':
+        chordMenu(this);
+        return;
+      case 'sidebar.modeMenu':
+        sidebarModeMenu(this);
         return;
       case 'space.rename':
         this.apply({ type: 'space.update', id: cmd.id, patch: { name: cmd.name } });

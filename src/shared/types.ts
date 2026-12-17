@@ -81,6 +81,12 @@ export interface LiveSource {
 export interface LiveItem {
   url: string;
   title: string;
+  /**
+   * A fixed starting point at the top of the folder (Claude's "New chat"): once its tab
+   * has gone on to one of the folder's items, that tab becomes the item and a fresh
+   * starting point takes its place.
+   */
+  starter?: boolean;
 }
 
 /** Air Traffic Control: links from a site land in a space (see shared/routes.ts). */

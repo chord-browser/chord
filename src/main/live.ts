@@ -2,7 +2,7 @@ import { net, type Session } from 'electron';
 import { readdir, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { claudeChats, folderTitle, isLocalServer, isTunnel, parseVscodeQuery, pickClaudeOrg, vscodeUrl } from '../shared/livesources.ts';
+import { CLAUDE_NEW_CHAT, claudeChats, folderTitle, isLocalServer, isTunnel, parseVscodeQuery, pickClaudeOrg, vscodeUrl } from '../shared/livesources.ts';
 import { configureSession, partitionFor } from './session.ts';
 import type { LiveItem, LiveSource, TabGroup } from '../shared/types.ts';
 import { LIVE_KINDS } from '../shared/types.ts';
@@ -76,7 +76,7 @@ export class LiveManager {
   private async fetch(live: LiveSource, ses: Session, spaceId: string): Promise<LiveItem[]> {
     switch (live.kind) {
       case 'claude-chats':
-        return claudeChats(await this.claude(ses, spaceId), live.query);
+        return [CLAUDE_NEW_CHAT, ...claudeChats(await this.claude(ses, spaceId), live.query)];
       case 'vscode':
         return this.vscode(live.query);
       case 'github-review':

@@ -21,6 +21,9 @@ export function pickClaudeOrg(raw: unknown, lastActive = ''): string | null {
   return (chat ?? orgs[0])?.uuid ?? null;
 }
 
+/** The fixed tab at the top of a Claude folder. */
+export const CLAUDE_NEW_CHAT = { url: 'https://claude.ai/new', title: 'New chat', starter: true } as const;
+
 /** Chats as tabs: starred first, then the most recently updated; "Untitled chat" for those without a name. */
 export function claudeChats(raw: unknown, filter = ''): LiveItem[] {
   const list = Array.isArray(raw) ? raw : Array.isArray((raw as { data?: unknown })?.data) ? (raw as { data: unknown[] }).data : [];

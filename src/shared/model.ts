@@ -817,9 +817,28 @@ export function reduce(prev: State, a: Action, ctx: Ctx): State {
       group.live = live;
       if (a.error) return s;
       const wanted = new Map<string, string>();
-      for (const it of a.items.slice(0, live.limit ?? 20)) if (/^https?:/i.test(it.url) && !wanted.has(it.url)) wanted.set(it.url, it.title);
+      const starters = new Set<string>();
+      // starting points come on top of the limit, so they are never pushed out
+      for (const it of a.items.filter((x) => x.starter)) if (/^https?:/i.test(it.url)) (wanted.set(it.url, it.title), starters.add(it.url));
+      for (const it of a.items.filter((x) => !x.starter).slice(0, live.limit ?? 20)) if (/^https?:/i.test(it.url) && !wanted.has(it.url)) wanted.set(it.url, it.title);
+      let members = membersOf(s, sp, group.id);
+      // a starting point's tab that is now showing one of the items becomes that item's tab
+      // (the chat just started in "New chat"); a sleeping copy of the item gives way to it
+      for (const id of members) {
+        const t = s.tabs[id];
+        const here = t.url.split(/[?#]/)[0];
+        if (!t.homeUrl || !starters.has(t.homeUrl) || starters.has(here) || !wanted.has(here)) continue;
+        for (const other of members) {
+          const o = s.tabs[other];
+          if (other === id || !o || (o.homeUrl ?? o.url) !== here || sp.panes.includes(other)) continue;
+          sp.pinned = sp.pinned.filter((x) => x !== other);
+          sp.today = sp.today.filter((x) => x !== other);
+          delete s.tabs[other];
+        }
+        t.homeUrl = here;
+      }
+      members = members.filter((id) => s.tabs[id]);
       // tabs the source no longer lists go away (unless they are open on screen)
-      const members = membersOf(s, sp, group.id);
       const byHome = new Map<string, TabId>();
       for (const id of members) {
         const t = s.tabs[id];

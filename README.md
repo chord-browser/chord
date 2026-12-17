@@ -221,7 +221,8 @@ or Brave. It is young: usable daily, still unpolished in places. See the roadmap
   computer they were made on.
 - **Claude and VS Code folders** (right-click a space → New Live Folder): *Claude: my
   chats* makes a tab of each of your claude.ai chats, starred first, then the newest,
-  read with the space's own claude.ai login and refreshed when you start a new chat;
+  read with the space's own claude.ai login, under a fixed *New chat* tab: a chat you
+  start there becomes a tab of its own and a fresh *New chat* takes the top again;
   *VS Code server* makes a tab of each folder on a code-server, openvscode-server,
   `code serve-web` or Remote Tunnel (`https://vscode.dev/tunnel/<machine>`): give the
   address and the folders, or `~/src/*` for every folder in one when the server runs on

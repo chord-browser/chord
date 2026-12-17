@@ -629,3 +629,21 @@ test('tab sleep is off by default', () => {
   assert.equal(s.settings.sleepAfterMinutes, 0);
   assert.equal(reduce(s, { type: 'tick' }, ctx(1_000 + 30 * 24 * 3600_000)), s);
 });
+
+test('live folders: "New chat" stays on top and the chat started in it becomes its own tab', () => {
+  const NEW = { url: 'https://claude.ai/new', title: 'New chat', starter: true };
+  const chat = (n: number) => ({ url: `https://claude.ai/chat/0000000${n}-0000-0000-0000-000000000000`, title: `Chat ${n}` });
+  let s = reduce(fresh(), { type: 'group.create', name: 'Claude', id: 'c', live: { kind: 'claude-chats', query: '', limit: 2 } }, ctx());
+  s = reduce(s, { type: 'group.liveSync', id: 'c', items: [NEW, chat(1), chat(2), chat(3)], at: 1 }, ctx());
+  const titles = () => activeSpace(s).pinned.map((id) => s.tabs[id]).filter((t) => t.groupId === 'c').map((t) => t.title);
+  assert.deepEqual(titles(), ['New chat', 'Chat 1', 'Chat 2'], 'the starter does not count against the limit');
+  // a chat is started in the New chat tab
+  const starter = activeSpace(s).pinned.find((id) => s.tabs[id].homeUrl === NEW.url)!;
+  s = reduce(s, { type: 'tab.activate', id: starter }, ctx());
+  s = reduce(s, { type: 'tab.patch', id: starter, patch: { url: `${chat(9).url}?ref=x`, title: 'Fresh chat' } }, ctx());
+  s = reduce(s, { type: 'group.liveSync', id: 'c', items: [NEW, chat(9), chat(1), chat(2)], at: 2 }, ctx());
+  const tabs = activeSpace(s).pinned.map((id) => s.tabs[id]).filter((t) => t.groupId === 'c');
+  assert.deepEqual(tabs.map((t) => t.homeUrl), [NEW.url, chat(9).url, chat(1).url]);
+  assert.equal(tabs[1].id, starter, 'the tab with the chat in it is kept, now as that chat');
+  assert.equal(tabs[0].awake, false, 'a fresh New chat tab waits on top');
+});

@@ -610,11 +610,26 @@ const runInMainWorld = (func: (...args: string[]) => void, args: string[]) => {
   else void webFrame.executeJavaScript(`(${func.toString()})(${args.map((a) => JSON.stringify(a)).join(', ')})`);
 };
 
+// Google's sign-in pages get a different identity (see main/identity.ts); the page must see the same one.
+const signInIdentity = ((): { mode: string; userAgent: string } | undefined => {
+  if (!/^(accounts\.google\.com|accounts\.youtube\.com)$/.test(location.host)) return undefined;
+  try {
+    const ident = ipcRenderer.sendSync('identity') as { mode: string; userAgent: string } | undefined;
+    return ident && ident.mode !== 'off' && ident.userAgent ? ident : undefined;
+  } catch {
+    return undefined;
+  }
+})();
+
 // First: patched functions must look native and window.chrome must exist (bot checks).
-try {
-  runInMainWorld(stealthHook, []);
-} catch (err) {
-  console.warn('Chord stealth hook not installed', err);
+// Not where Chord says it is Firefox: Firefox has no window.chrome, and Google refuses a
+// "Firefox" that has one ("This browser or app may not be secure").
+if (signInIdentity?.mode !== 'firefox') {
+  try {
+    runInMainWorld(stealthHook, []);
+  } catch (err) {
+    console.warn('Chord stealth hook not installed', err);
+  }
 }
 
 let pageHooks = true;
@@ -641,11 +656,10 @@ if (pageHooks) {
   }
 }
 
-// Google's sign-in pages get a different identity (see main/identity.ts); the page must see the same one.
-if (pageHooks && /^(accounts\.google\.com|accounts\.youtube\.com)$/.test(location.host)) {
+// The sign-in page's navigator says what the request headers said (always: a mismatch is what Google refuses).
+if (signInIdentity) {
   try {
-    const ident = ipcRenderer.sendSync('identity') as { mode: string; userAgent: string } | undefined;
-    if (ident && ident.mode !== 'off' && ident.userAgent) runInMainWorld(identityHook, [ident.userAgent, ident.mode === 'firefox' ? '1' : '0']);
+    runInMainWorld(identityHook, [signInIdentity.userAgent, signInIdentity.mode === 'firefox' ? '1' : '0']);
   } catch (err) {
     console.warn('Chord identity hook not installed', err);
   }

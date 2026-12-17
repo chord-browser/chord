@@ -144,3 +144,10 @@ select { font: inherit; font-size: 13px; color: var(--fg); background: var(--hov
 .s-device { margin-top: 8px; }
 .s-device > summary { cursor: default; font-size: 13px; }
 .s-device-tab { margin: 3px 0 0 14px; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#s-keys { margin-top: 10px; }
+.s-keyrow { display: flex; align-items: center; gap: 6px; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.s-keyrow .s-keyname { flex: 1; min-width: 0; font-size: 13px; }
+.s-keyrow.changed .s-keyname { font-weight: 600; }
+.s-key { min-width: 96px; font-variant-numeric: tabular-nums; }
+.s-key.recording { outline: 2px solid var(--accent, #4b7bec); }
+.s-warn { color: #c0392b; font-size: 12px; font-weight: 400; }

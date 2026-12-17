@@ -20,7 +20,8 @@ import { McpManager } from './mcp.ts';
 import { SourcesManager } from './sources.ts';
 import { initIdentityIpc, setGoogleSignIn } from './identity.ts';
 import { setShields } from './session.ts';
-import { buildAppMenu, spaceContextMenu, tabContextMenu, groupContextMenu } from './menu.ts';
+import { buildAppMenu, menuShortcuts, spaceContextMenu, tabContextMenu, groupContextMenu } from './menu.ts';
+import { acceleratorFromInput } from '../shared/shortcuts.ts';
 import { PRELOAD, RENDERER_DIR, DIST } from './paths.ts';
 import { isMac, TITLEBAR_HEIGHT, TOP_INSET, ADDRESS_BAR_HEIGHT } from './platform.ts';
 import { ExtensionManager } from './extensions.ts';
@@ -214,6 +215,29 @@ export class Controller {
     handle('mcp', (event) => (this.trusted(event) ? this.mcp.status : null));
     handle('smart', (event) => (this.trusted(event) ? this.smart.getStatus() : {}));
     handle('downloads', (event) => (this.trusted(event) ? this.downloads.status() : { items: [], active: 0 }));
+    handle('shortcuts', (event) => (this.trusted(event) ? menuShortcuts() : []));
+    // Settings → Keyboard: the next key combination pressed in that page becomes the
+    // answer, without reaching the page or the menu (Escape alone gives up)
+    handle('shortcuts:record', (event) => {
+      if (!this.trusted(event)) return null;
+      const wc = event.sender;
+      return new Promise<string | null>((resolve) => {
+        const done = (v: string | null) => {
+          clearTimeout(timer);
+          wc.off('before-input-event', onKey);
+          resolve(v);
+        };
+        const onKey = (e: Electron.Event, input: Electron.Input) => {
+          if (input.type !== 'keyDown') return;
+          e.preventDefault();
+          if (input.key === 'Escape' && !input.shift && !input.control && !input.alt && !input.meta) return done(null);
+          const acc = acceleratorFromInput(input, process.platform === 'darwin');
+          if (acc) done(acc);
+        };
+        const timer = setTimeout(() => done(null), 20_000);
+        wc.on('before-input-event', onKey);
+      });
+    });
     setInterval(() => this.apply({ type: 'tick' }), 60_000).unref();
     startLagMonitor();
     // What the chrome pages ask for as soon as they load (sidebar, palette, panel) and
@@ -598,7 +622,7 @@ export class Controller {
 
   private refreshMenu(): void {
     const space = activeSpace(this.state);
-    const key = this.state.spaces.map((sp) => `${sp.id}:${sp.icon ?? ''}${sp.name}`).join('|') + `|ab=${this.state.settings.addressBar}|panes=${space.panes.length}|tiling=${space.tiling ?? ''}|custom=${this.state.settings.tilings.map((t) => t.spec).join(',')}`;
+    const key = this.state.spaces.map((sp) => `${sp.id}:${sp.icon ?? ''}${sp.name}`).join('|') + `|ab=${this.state.settings.addressBar}|panes=${space.panes.length}|tiling=${space.tiling ?? ''}|custom=${this.state.settings.tilings.map((t) => t.spec).join(',')}|keys=${JSON.stringify(this.state.settings.shortcuts ?? {})}`;
     if (key === this.menuKey) return;
     this.menuKey = key;
     buildAppMenu(this);
@@ -1344,7 +1368,8 @@ export class Controller {
       const mod = isMac ? input.meta : input.control;
       if (!mod || input.alt || input.key.length !== 1) return;
       const key = input.key.toLowerCase();
-      if (key === 'w' && !input.shift) {
+      // only while Close Tab keeps its default shortcut
+      if (key === 'w' && !input.shift && this.state.settings.shortcuts?.['file.close-tab'] === undefined) {
         event.preventDefault();
         this.apply({ type: 'tab.closeActive' });
       }

@@ -1,6 +1,7 @@
 // Pure state model: no Electron, no side effects. Every transition takes a
 // State and returns a new State, so it can be unit-tested in plain Node.
 
+import { cleanShortcuts } from './shortcuts.ts';
 import { LIVE_KINDS, type LiveSource } from './types.ts';
 import type { Action, ArchivedTab, Settings, Space, SpaceId, State, Tab, TabGroup, TabId, Theme, WindowState } from './types.ts';
 import { titleFor } from './url.ts';
@@ -71,7 +72,8 @@ export function mergeSettings(raw: unknown): Settings {
   const privacy = cleanPrivacy(r.privacy);
   const rs = (typeof r.sourceror === 'object' && r.sourceror !== null ? r.sourceror : {}) as Partial<Settings['sourceror']>;
   const sourceror = { server: typeof rs.server === 'string' && /^https?:\/\//.test(rs.server) ? rs.server.replace(/\/+$/, '') : 'http://127.0.0.1:5010', checkLinks: rs.checkLinks !== false, useLlm: rs.useLlm !== false, discover: rs.discover !== false };
-  const merged = { ...defaultSettings(), ...r, theme, extensions, tilings, boosts, routes, ai, flags, pageTabs, updates, mcp, googleSignIn, passkeys, sync, mqtt, privacy, sourceror, littleWindows: r.littleWindows !== false, peek: r.peek !== false, autofill: r.autofill !== false, passwordLock: r.passwordLock === true, passwordSync: r.passwordSync === true };
+  const shortcuts = cleanShortcuts(r.shortcuts);
+  const merged = { ...defaultSettings(), ...r, shortcuts, theme, extensions, tilings, boosts, routes, ai, flags, pageTabs, updates, mcp, googleSignIn, passkeys, sync, mqtt, privacy, sourceror, littleWindows: r.littleWindows !== false, peek: r.peek !== false, autofill: r.autofill !== false, passwordLock: r.passwordLock === true, passwordSync: r.passwordSync === true };
   merged.panelWidth = clampPanel(typeof merged.panelWidth === 'number' ? merged.panelWidth : 360);
   return merged;
 }

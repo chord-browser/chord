@@ -30,6 +30,7 @@
       <span class="grp">Customise</span>
       <button data-v="boosts">Boosts</button>
       <button data-v="routes">Routes</button>
+      <button data-v="keyboard">Keyboard</button>
       <span class="grp">Connections</span>
       <button data-v="sync">Sync</button>
       <button data-v="connected">Connected spaces</button>
@@ -108,6 +109,13 @@
           <label class="check"><input type="checkbox" id="s-askdl"> Ask where to save each file (otherwise files go to the download folder)</label>
         </div>
         <p class="s-foot">The downloads page (<span class="kbd">⌘⇧J</span>) lists every file with pause, resume, cancel, retry and open.</p>
+      </div>
+
+      <div class="s-page" data-page="keyboard">
+        <p class="s-foot" style="margin-top:0">Every shortcut in Chord's menus. Click a shortcut and press the keys you want instead (Escape to give up); a shortcut already used elsewhere is marked. Changes follow you to other computers in an exported configuration; ⌘ on a Mac is Ctrl on Windows and Linux.</p>
+        <input type="search" id="s-keys-filter" class="wide" placeholder="Filter, by command or key" autocomplete="off" spellcheck="false">
+        <div id="s-keys"></div>
+        <div class="row" style="margin-top:12px"><button class="btn" id="s-keys-reset">Restore every default</button></div>
       </div>
 
       <div class="s-page" data-page="appearance">

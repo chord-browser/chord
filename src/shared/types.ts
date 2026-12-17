@@ -1,5 +1,6 @@
 // Shared types between the main process, the preload bridge and the UI pages.
 import type { FullTextHit } from './fulltext.ts';
+import type { ShortcutInfo } from './shortcuts.ts';
 
 import type { ChordConfig, ImportMode } from './config.ts';
 import type { ConnectedSpace, SharedDoc } from './connected.ts';
@@ -442,6 +443,8 @@ export interface Settings {
   /** with the sidebar closed, a narrow column of tab icons stays on the left */
   sidebarRail: boolean;
   sidebarWidth: number;
+  /** menu shortcuts changed in Settings → Keyboard: id → accelerator, "" for none */
+  shortcuts?: Record<string, string>;
   /** "Today" tabs that were not used for this long are archived */
   archiveAfterHours: number;
   /** awake tabs not shown, playing or kept loaded go to sleep after this many idle minutes; 0 never */
@@ -1141,6 +1144,10 @@ export interface ChordApi {
   getDownloads(): Promise<DownloadsStatus>;
   onHistory(cb: (info: { total: number }) => void): () => void;
   getHistory(query: HistoryQuery): Promise<HistoryResult>;
+  /** every shortcut in the menus, with its id, default and what is in effect */
+  getShortcuts(): Promise<ShortcutInfo[]>;
+  /** waits for the next key combination pressed in this page; null on Escape or timeout */
+  recordShortcut(): Promise<string | null>;
   /** full-text search of pages read, see src/main/fulltext.ts */
   searchContent(query: { query: string; limit?: number }): Promise<FullTextHit[]>;
   getInfo(): Promise<AppInfo>;

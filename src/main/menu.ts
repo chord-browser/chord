@@ -8,6 +8,7 @@ import type { Message, SpaceId, Tab, TabId } from '../shared/types.ts';
 import { activeSpace, SPACE_COLORS, spaceOfTab } from '../shared/model.ts';
 import { isInternal, hostOf, searchUrl } from '../shared/url.ts';
 import type { Controller } from './controller.ts';
+import { shortcutId, type ShortcutInfo } from '../shared/shortcuts.ts';
 
 const isMac = process.platform === 'darwin';
 const TAB_ICONS = ['📌', '⭐', '📧', '📅', '📝', '💬', '🎵', '📺', '🛠️', '🐙', '📊', '🧠', '🔥', '❤️', '🏠', '💼'];
@@ -136,6 +137,7 @@ export function buildAppMenu(c: Controller): void {
         sep,
         // Ctrl+1…9 jumps to tabs on Windows and Linux (CmdOrCtrl), so spaces take Alt there.
         ...spaces.slice(0, 9).map((sp, i) => ({
+          id: `spaces.space-${i + 1}`,
           label: `${sp.icon ? sp.icon + ' ' : ''}${sp.name}`,
           accelerator: isMac ? `Control+${i + 1}` : `Alt+${i + 1}`,
           click: d({ type: 'space.activate', id: sp.id }),
@@ -156,7 +158,51 @@ export function buildAppMenu(c: Controller): void {
       ],
     },
   ];
+  shortcutList = applyShortcuts(template, c.state.settings.shortcuts ?? {});
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+}
+
+let shortcutList: ShortcutInfo[] = [];
+
+/** Every shortcut in the menus as last built, for Settings → Keyboard. */
+export function menuShortcuts(): ShortcutInfo[] {
+  return shortcutList;
+}
+
+/**
+ * Gives every menu item with a shortcut a stable id ("view.reload", from its menu and
+ * label, or the id it was built with) and puts the user's own shortcut in place of the
+ * default, or none for "". An alternate hidden item for the same command (Zoom In on
+ * both = and +) loses its key when the visible one is changed.
+ */
+function applyShortcuts(template: MenuItemConstructorOptions[], overrides: Record<string, string>): ShortcutInfo[] {
+  const list: ShortcutInfo[] = [];
+  const used = new Set<string>();
+  for (const top of template) {
+    if (!Array.isArray(top.submenu)) continue;
+    const menu = top.label ?? (top.role === 'help' ? 'Help' : top.role ?? '');
+    const walk = (items: MenuItemConstructorOptions[]) => {
+      for (const item of items) {
+        if (Array.isArray(item.submenu)) walk(item.submenu);
+        if (!item.accelerator) continue;
+        const label = item.label ?? (item.role ? item.role.charAt(0).toUpperCase() + item.role.slice(1) : '');
+        const base = item.id ?? shortcutId(menu, label);
+        let id = base;
+        for (let n = 2; used.has(id); n++) id = `${base}-${n}`;
+        used.add(id);
+        const def = String(item.accelerator);
+        if (item.visible === false || id !== base) {
+          if (overrides[base] !== undefined) item.accelerator = undefined;
+          continue;
+        }
+        const mine = overrides[id];
+        if (mine !== undefined) item.accelerator = mine || undefined;
+        list.push({ id, label: `${menu} › ${label}`, default: def, current: mine ?? def });
+      }
+    };
+    walk(top.submenu);
+  }
+  return list;
 }
 
 function splitFocused(c: Controller): void {

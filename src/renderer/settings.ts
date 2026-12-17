@@ -8,6 +8,7 @@ import { activeSpace, SPACE_COLORS } from '../shared/model.ts';
 import { applyTheme } from './theme.ts';
 import { SEARCH_ENGINES, hostOf } from '../shared/url.ts';
 import { h } from './dom.ts';
+import { acceleratorLabel, sameShortcut, type ShortcutInfo } from '../shared/shortcuts.ts';
 
 const api = window.chord;
 const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector(sel) as T;
@@ -60,7 +61,7 @@ const sExtensions = $('#s-extensions');
 let settingsPage = 'general';
 let extStatus: ExtensionsStatus = { paths: {}, install: { busy: false, message: '', error: false } };
 
-const PAGES = ['general', 'tabs', 'downloads', 'appearance', 'layouts', 'privacy', 'addins', 'passwords', 'boosts', 'routes', 'sync', 'connected', 'ai', 'mcp', 'updates', 'troubleshooting', 'about'];
+const PAGES = ['general', 'tabs', 'downloads', 'appearance', 'layouts', 'privacy', 'addins', 'passwords', 'boosts', 'routes', 'keyboard', 'sync', 'connected', 'ai', 'mcp', 'updates', 'troubleshooting', 'about'];
 const showPage = (raw: string) => {
   const [page, arg] = raw.split(':');
   if (page === 'boosts' && arg) prefillBoost(decodeURIComponent(arg));
@@ -977,3 +978,68 @@ void api.getState().then((s) => {
     renderAiSettings();
   });
 });
+
+// ---- keyboard ----
+
+const mac = api.platform === 'darwin';
+let shortcuts: ShortcutInfo[] = [];
+let recording = '';
+const sKeys = $('#s-keys');
+const sKeysFilter = $<HTMLInputElement>('#s-keys-filter');
+
+function setShortcut(id: string, acc: string | undefined): void {
+  if (!state) return;
+  const next = { ...(state.settings.shortcuts ?? {}) };
+  if (acc === undefined) delete next[id];
+  else next[id] = acc;
+  dispatch({ type: 'settings.update', patch: { shortcuts: next } });
+  // the menu is rebuilt on the change; read back what is in effect
+  setTimeout(() => void loadShortcuts(), 150);
+}
+
+async function loadShortcuts(): Promise<void> {
+  shortcuts = await api.getShortcuts();
+  renderShortcuts();
+}
+
+function renderShortcuts(): void {
+  const q = sKeysFilter.value.trim().toLowerCase();
+  const rows = shortcuts.filter((s) => !q || s.label.toLowerCase().includes(q) || acceleratorLabel(s.current, mac).toLowerCase().includes(q));
+  sKeys.replaceChildren(
+    ...rows.map((s) => {
+      const clash = s.current ? shortcuts.filter((o) => o.id !== s.id && sameShortcut(o.current, s.current, mac)) : [];
+      const changed = s.current !== s.default;
+      const key = h(
+        'button',
+        {
+          class: `btn s-key${recording === s.id ? ' recording' : ''}`,
+          title: 'Click, then press the new keys',
+          onclick: async () => {
+            recording = s.id;
+            renderShortcuts();
+            const acc = await api.recordShortcut();
+            recording = '';
+            if (acc) setShortcut(s.id, sameShortcut(acc, s.default, mac) ? undefined : acc);
+            else renderShortcuts();
+          },
+        },
+        recording === s.id ? 'Press keys…' : s.current ? acceleratorLabel(s.current, mac) : 'None',
+      );
+      return h(
+        'div',
+        { class: `s-keyrow${changed ? ' changed' : ''}` },
+        h('span', { class: 's-keyname' }, s.label, clash.length ? h('span', { class: 's-warn' }, ` also ${clash.map((o) => o.label).join(', ')}`) : null),
+        key,
+        s.current ? h('button', { class: 'btn', title: 'No shortcut', onclick: () => setShortcut(s.id, '') }, '×') : null,
+        changed ? h('button', { class: 'btn', title: `Back to ${s.default ? acceleratorLabel(s.default, mac) : 'none'}`, onclick: () => setShortcut(s.id, undefined) }, 'Reset') : null,
+      );
+    }),
+  );
+}
+
+sKeysFilter.oninput = renderShortcuts;
+$('#s-keys-reset').onclick = () => {
+  dispatch({ type: 'settings.update', patch: { shortcuts: {} } });
+  setTimeout(() => void loadShortcuts(), 150);
+};
+void loadShortcuts();

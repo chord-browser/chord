@@ -2,6 +2,7 @@
 // favorites and settings. No internal ids, so a file can be hand-edited,
 // shared, or imported into another Chord.
 
+import { cleanShortcuts } from './shortcuts.ts';
 import { LIVE_KINDS, type LiveKind } from './types.ts';
 import type { ModeId, Settings, Space, SpaceId, State, Tab, TabId, Theme } from './types.ts';
 import { isModeId } from './modes.ts';
@@ -66,7 +67,7 @@ export interface ChordConfig {
 
 export type ImportMode = 'merge' | 'replace';
 
-const SETTING_KEYS: (keyof Settings)[] = ['theme', 'smartPages', 'askDownloadPath', 'downloadDir', 'closeToTray', 'tilings', 'boosts', 'routes', 'autoPip', 'ai', 'addressBar', 'sidebarOpen', 'sidebarRail', 'sidebarWidth', 'archiveAfterHours', 'sleepAfterMinutes', 'pageSearch', 'shields', 'privacy', 'searchEngine', 'googleSignIn', 'passkeys', 'littleWindows', 'peek', 'autofill', 'sourceror'];
+const SETTING_KEYS: (keyof Settings)[] = ['theme', 'smartPages', 'askDownloadPath', 'downloadDir', 'closeToTray', 'tilings', 'boosts', 'routes', 'autoPip', 'ai', 'addressBar', 'sidebarOpen', 'sidebarRail', 'shortcuts', 'sidebarWidth', 'archiveAfterHours', 'sleepAfterMinutes', 'pageSearch', 'shields', 'privacy', 'searchEngine', 'googleSignIn', 'passkeys', 'littleWindows', 'peek', 'autofill', 'sourceror'];
 
 function tabToConfig(tab: Tab): ConfigTab {
   const out: ConfigTab = { url: tab.homeUrl ?? tab.url };
@@ -173,6 +174,8 @@ export function parseConfig(text: string): ParseResult {
       const r = raw.settings;
       if (typeof r.sidebarOpen === 'boolean') settings.sidebarOpen = r.sidebarOpen;
       if (typeof r.sidebarRail === 'boolean') settings.sidebarRail = r.sidebarRail;
+      const shortcuts = cleanShortcuts(r.shortcuts);
+      if (shortcuts) settings.shortcuts = shortcuts;
       if (typeof r.sidebarWidth === 'number') settings.sidebarWidth = r.sidebarWidth;
       if (typeof r.archiveAfterHours === 'number' && r.archiveAfterHours >= 0) settings.archiveAfterHours = r.archiveAfterHours;
       if (typeof r.pageSearch === 'boolean') settings.pageSearch = r.pageSearch;

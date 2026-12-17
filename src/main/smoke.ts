@@ -3,6 +3,7 @@ import { writeFileSync } from 'node:fs';
 import type { Controller } from './controller.ts';
 import { failedInits, mainErrorTexts, startupMarks } from './diagnostics.ts';
 import { worker } from './worker.ts';
+import { menuShortcuts } from './menu.ts';
 
 /**
  * Smoke test mode, for CI (scripts/smoke.mjs). Set CHORD_SMOKE_REPORT to a file path and
@@ -52,6 +53,10 @@ export async function runSmoke(c: Controller): Promise<void> {
     if (SMOKE.url && SMOKE.word) {
       checks.pageSearch = await until(async () => (await worker.call('index.search', { query: SMOKE.word }, 5_000)).length > 0, 20_000);
     }
+    // every menu shortcut has an id, and the ones the code relies on exist
+    const keys = menuShortcuts();
+    result.shortcuts = keys.length;
+    checks.shortcuts = keys.length >= 30 && new Set(keys.map((k) => k.id)).size === keys.length && keys.some((k) => k.id === 'file.close-tab');
   } catch (err) {
     result.exception = err instanceof Error ? `${err.message}\n${err.stack ?? ''}` : String(err);
   }

@@ -57,7 +57,7 @@ export interface TabGroup {
 }
 
 /** What a live folder follows (see main/live.ts). */
-export type LiveKind = 'github-review' | 'github-prs' | 'github-issues' | 'github-notifications' | 'github-search' | 'feed' | 'bookmarks';
+export type LiveKind = 'github-review' | 'github-prs' | 'github-issues' | 'github-notifications' | 'github-search' | 'feed' | 'bookmarks' | 'claude-chats' | 'vscode';
 export const LIVE_KINDS: Record<LiveKind, { label: string; needsQuery: boolean; hint: string }> = {
   'github-review': { label: 'GitHub: pull requests waiting for my review', needsQuery: false, hint: '' },
   'github-prs': { label: 'GitHub: my open pull requests', needsQuery: false, hint: '' },
@@ -66,6 +66,8 @@ export const LIVE_KINDS: Record<LiveKind, { label: string; needsQuery: boolean; 
   'github-search': { label: 'GitHub: a search…', needsQuery: true, hint: 'is:pr is:open repo:owner/name label:bug' },
   feed: { label: 'A feed (RSS, Atom, JSON)…', needsQuery: true, hint: 'https://example.com/feed.xml' },
   bookmarks: { label: 'Bookmarks with a tag…', needsQuery: true, hint: 'tag' },
+  'claude-chats': { label: 'Claude: my chats, a tab each', needsQuery: false, hint: 'words a chat title must contain (optional)' },
+  vscode: { label: 'VS Code server: a tab per folder…', needsQuery: true, hint: 'http://localhost:8080 ~/src/chord, ~/src/notes  (or ~/src/* for every folder in it)' },
 };
 export interface LiveSource {
   kind: LiveKind;

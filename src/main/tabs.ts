@@ -271,12 +271,15 @@ export class TabManager {
       patch({ url, favicon: undefined, ...navState() });
       const owner = this.c.state.tabs[id];
       if (!owner || !spaceOfTab(this.c.state, owner).lock) this.c.history.record(url, wc.getTitle());
+      if (owner) this.c.live.visited(url, spaceOfTab(this.c.state, owner).id);
       this.c.passwords.navigated(id);
     });
     wc.on('did-navigate-in-page', (_e, url, isMainFrame) => {
       if (isMainFrame) {
         patch({ url, ...navState() });
         this.c.passwords.navigated(id);
+        const owner = this.c.state.tabs[id];
+        if (owner) this.c.live.visited(url, spaceOfTab(this.c.state, owner).id); // claude.ai starts chats in-page
       }
     });
     wc.on('did-start-loading', () => patch({ loading: true }));

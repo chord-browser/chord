@@ -219,6 +219,14 @@ or Brave. It is young: usable daily, still unpolished in places. See the roadmap
   those tabs under `d ` in the command bar, show the latest few of your most recent
   other computer at the top of it, and merge the visits into history marked with the
   computer they were made on.
+- **Claude and VS Code folders** (right-click a space → New Live Folder): *Claude: my
+  chats* makes a tab of each of your claude.ai chats, starred first, then the newest,
+  read with the space's own claude.ai login and refreshed when you start a new chat;
+  *VS Code server* makes a tab of each folder on a code-server, openvscode-server,
+  `code serve-web` or Remote Tunnel (`https://vscode.dev/tunnel/<machine>`): give the
+  address and the folders, or `~/src/*` for every folder in one when the server runs on
+  this computer. Experimental: claude.ai's chat list is the one its own page reads, not
+  a published API, so it may change.
 - **Curated mode**: a space follows curators — people and feeds that share sites,
   repositories and finds — and their items arrive in the side panel, newest first, with
   unread marks, filters (sites, repos, saved) and one-click opening in the space. Follow

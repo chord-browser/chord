@@ -24,6 +24,7 @@ import { buildAppMenu, menuShortcuts, spaceContextMenu, tabContextMenu, groupCon
 import { acceleratorFromInput } from '../shared/shortcuts.ts';
 import { LinkPreviews } from './preview.ts';
 import { Translator } from './translate.ts';
+import { parseVscodeQuery } from '../shared/livesources.ts';
 import { PRELOAD, RENDERER_DIR, DIST } from './paths.ts';
 import { isMac, TITLEBAR_HEIGHT, TOP_INSET, ADDRESS_BAR_HEIGHT } from './platform.ts';
 import { ExtensionManager } from './extensions.ts';
@@ -1540,7 +1541,7 @@ export class Controller {
       if (!answer || !answer.trim()) return;
       q = answer.trim();
     }
-    const name = meta.needsQuery ? (kind === 'feed' ? hostOf(q) || 'Feed' : kind === 'bookmarks' ? `#${q.replace(/^#/, '')}` : q.slice(0, 40)) : meta.label.replace(/^GitHub: /, '').replace(/^\w/, (ch) => ch.toUpperCase());
+    const name = kind === 'claude-chats' ? 'Claude' : kind === 'vscode' ? `VS Code · ${hostOf(parseVscodeQuery(q)?.base ?? '') || 'server'}` : meta.needsQuery ? (kind === 'feed' ? hostOf(q) || 'Feed' : kind === 'bookmarks' ? `#${q.replace(/^#/, '')}` : q.slice(0, 40)) : meta.label.replace(/^GitHub: /, '').replace(/^\w/, (ch) => ch.toUpperCase());
     const id = randomUUID();
     this.apply({ type: 'group.create', spaceId, id, name, live: { kind, query: q } });
     void this.live.refresh(id);

@@ -1,6 +1,7 @@
 // Shared types between the main process, the preload bridge and the UI pages.
 import type { FullTextHit } from './fulltext.ts';
 import type { ShortcutInfo } from './shortcuts.ts';
+import type { TranslateSettings } from './translate.ts';
 
 import type { ChordConfig, ImportMode } from './config.ts';
 import type { ConnectedSpace, SharedDoc } from './connected.ts';
@@ -470,6 +471,8 @@ export interface Settings {
   peek: boolean;
   /** holding Shift over a link shows a card about it; "summary" adds two sentences by the AI model */
   linkPreview?: 'off' | 'card' | 'summary';
+  /** Translate Page: engine, language and LibreTranslate server (per computer) */
+  translate?: TranslateSettings;
   /** fill saved passwords as soon as a sign-in form appears (otherwise on click) */
   autofill: boolean;
   /** Touch ID / Windows Hello before revealing or filling passwords */
@@ -845,6 +848,7 @@ export type Command =
   | { type: 'easel.imageUrl'; id?: string; src: string; url: string; title: string }
   | { type: 'easel.export'; id: string }
   | { type: 'reader.open' }
+  | { type: 'page.translate'; id?: TabId }
   | { type: 'little.open'; url?: string }
   | { type: 'little.nav'; action: 'back' | 'forward' | 'reload' | 'open' | 'close' }
   | { type: 'peek.nav'; action: 'back' | 'forward' | 'reload' | 'open' | 'little' | 'close' }
@@ -940,7 +944,7 @@ export type Command =
 export const COMMAND_TYPES: ReadonlySet<string> = new Set<Command['type']>([
   'tab.navigate', 'tab.home', 'tab.duplicate', 'tab.mute', 'tab.contextmenu', 'space.contextmenu', 'space.rename',
   'nav.back', 'nav.forward', 'nav.reload', 'nav.stop',
-  'palette.open', 'palette.close', 'settings.open', 'sidebar.peek', 'find.open', 'find.query', 'find.close',
+  'page.translate', 'palette.open', 'palette.close', 'settings.open', 'sidebar.peek', 'find.open', 'find.query', 'find.close',
   'url.copy', 'devtools.toggle', 'zoom.in', 'zoom.out', 'zoom.reset', 'open.external', 'app.setDefaultBrowser',
   'tab.renamePrompt', 'tab.iconPrompt', 'space.shareToggle', 'space.copyShareLink', 'space.connectToggle', 'space.copyJoinLink', 'space.joinPrompt', 'connected.reconnect', 'privacy.alias', 'tab.share', 'share.copy', 'extension.pickFolder', 'extension.install', 'extension.update', 'config.export', 'config.importFile', 'diagnostics.copy', 'media.action', 'call.action', 'dev.action', 'card.action', 'media.pip', 'space.install', 'space.modesMenu', 'space.newProfile', 'space.forgetProfile', 'prompt.answer', 'research.note', 'research.clip', 'research.remove', 'research.source', 'research.zotero', 'ai.send', 'ai.stop', 'ai.clear', 'ai.setKey', 'ai.test', 'downloads.panel', 'password.delete', 'password.allowAgain', 'passkey.delete', 'passwords.setMaster', 'passwords.clearMaster', 'import.browser',
   'download.pause', 'download.resume', 'download.cancel', 'download.open', 'download.show', 'download.retry', 'download.remove',

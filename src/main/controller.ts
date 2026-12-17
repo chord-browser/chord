@@ -23,6 +23,7 @@ import { setShields } from './session.ts';
 import { buildAppMenu, menuShortcuts, spaceContextMenu, tabContextMenu, groupContextMenu } from './menu.ts';
 import { acceleratorFromInput } from '../shared/shortcuts.ts';
 import { LinkPreviews } from './preview.ts';
+import { Translator } from './translate.ts';
 import { PRELOAD, RENDERER_DIR, DIST } from './paths.ts';
 import { isMac, TITLEBAR_HEIGHT, TOP_INSET, ADDRESS_BAR_HEIGHT } from './platform.ts';
 import { ExtensionManager } from './extensions.ts';
@@ -101,6 +102,7 @@ export class Controller {
   readonly peek = new PeekManager(this);
   readonly ai = new AiManager(this);
   readonly previews = new LinkPreviews(this);
+  readonly translator = new Translator(this);
   readonly extensions = new ExtensionManager({
     apply: (a) => this.apply(a),
     onStatus: (status) => this.sendAll('extensions', status),
@@ -872,6 +874,9 @@ export class Controller {
         return;
       case 'bookmarks.open':
         this.openInternal('chord://bookmarks/');
+        return;
+      case 'page.translate':
+        void this.translator.toggle(cmd.id ?? activeSpace(this.state).focused ?? undefined).catch((err) => console.warn('translate failed', err));
         return;
       case 'reader.open':
         this.openInternal('chord://reader/');

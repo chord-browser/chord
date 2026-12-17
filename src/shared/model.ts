@@ -2,6 +2,7 @@
 // State and returns a new State, so it can be unit-tested in plain Node.
 
 import { cleanShortcuts } from './shortcuts.ts';
+import { cleanTranslate } from './translate.ts';
 import { LIVE_KINDS, type LiveSource } from './types.ts';
 import type { Action, ArchivedTab, Settings, Space, SpaceId, State, Tab, TabGroup, TabId, Theme, WindowState } from './types.ts';
 import { titleFor } from './url.ts';
@@ -74,7 +75,8 @@ export function mergeSettings(raw: unknown): Settings {
   const sourceror = { server: typeof rs.server === 'string' && /^https?:\/\//.test(rs.server) ? rs.server.replace(/\/+$/, '') : 'http://127.0.0.1:5010', checkLinks: rs.checkLinks !== false, useLlm: rs.useLlm !== false, discover: rs.discover !== false };
   const shortcuts = cleanShortcuts(r.shortcuts);
   const linkPreview: Settings['linkPreview'] = r.linkPreview === 'off' || r.linkPreview === 'summary' ? r.linkPreview : 'card';
-  const merged = { ...defaultSettings(), ...r, shortcuts, linkPreview, theme, extensions, tilings, boosts, routes, ai, flags, pageTabs, updates, mcp, googleSignIn, passkeys, sync, mqtt, privacy, sourceror, littleWindows: r.littleWindows !== false, peek: r.peek !== false, autofill: r.autofill !== false, passwordLock: r.passwordLock === true, passwordSync: r.passwordSync === true };
+  const translate = r.translate ? cleanTranslate(r.translate) : undefined;
+  const merged = { ...defaultSettings(), ...r, shortcuts, linkPreview, translate, theme, extensions, tilings, boosts, routes, ai, flags, pageTabs, updates, mcp, googleSignIn, passkeys, sync, mqtt, privacy, sourceror, littleWindows: r.littleWindows !== false, peek: r.peek !== false, autofill: r.autofill !== false, passwordLock: r.passwordLock === true, passwordSync: r.passwordSync === true };
   merged.panelWidth = clampPanel(typeof merged.panelWidth === 'number' ? merged.panelWidth : 360);
   return merged;
 }

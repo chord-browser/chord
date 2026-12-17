@@ -9,6 +9,7 @@ import { applyTheme } from './theme.ts';
 import { SEARCH_ENGINES, hostOf } from '../shared/url.ts';
 import { h } from './dom.ts';
 import { acceleratorLabel, sameShortcut, type ShortcutInfo } from '../shared/shortcuts.ts';
+import { cleanTranslate, LANGUAGES, type TranslateEngine, type TranslateSettings } from '../shared/translate.ts';
 
 const api = window.chord;
 const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector(sel) as T;
@@ -98,6 +99,14 @@ sTray.onchange = () => dispatch({ type: 'settings.update', patch: { closeToTray:
 const sLittle = $<HTMLInputElement>('#s-little');
 const sPeek = $<HTMLInputElement>('#s-peek');
 sPeek.onchange = () => dispatch({ type: 'settings.update', patch: { peek: sPeek.checked } });
+const sTrTarget = $<HTMLSelectElement>('#s-tr-target');
+const sTrEngine = $('#s-tr-engine');
+const sTrServer = $<HTMLInputElement>('#s-tr-server');
+sTrTarget.replaceChildren(h('option', { value: '' }, "Chord's language"), ...LANGUAGES.map(([code, name]) => h('option', { value: code }, `Into ${name}`)));
+const trPatch = (patch: Partial<TranslateSettings>) => state && dispatch({ type: 'settings.update', patch: { translate: { ...cleanTranslate(state.settings.translate), ...patch } } });
+sTrTarget.onchange = () => trPatch({ target: sTrTarget.value });
+sTrEngine.querySelectorAll('button').forEach((b) => (b.onclick = () => trPatch({ engine: b.dataset.v as TranslateEngine })));
+sTrServer.onchange = () => trPatch({ server: sTrServer.value.trim() });
 const sLinkPreview = $('#s-linkpreview');
 sLinkPreview.querySelectorAll('button').forEach((b) => (b.onclick = () => dispatch({ type: 'settings.update', patch: { linkPreview: b.dataset.v as 'off' | 'card' | 'summary' } })));
 const sAutofill = $<HTMLInputElement>('#s-autofill');
@@ -351,6 +360,11 @@ function fillSettings(): void {
   sTray.checked = s.settings.closeToTray;
   sLittle.checked = s.settings.littleWindows;
   sPeek.checked = s.settings.peek;
+  const tr = cleanTranslate(s.settings.translate);
+  if (document.activeElement !== sTrTarget) sTrTarget.value = tr.target;
+  sTrEngine.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === tr.engine));
+  if (document.activeElement !== sTrServer) sTrServer.value = tr.server;
+  $('#s-tr-server-row').hidden = tr.engine !== 'libretranslate';
   sLinkPreview.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === (s.settings.linkPreview ?? 'card')));
   sAutofill.checked = s.settings.autofill;
   sPwLock.checked = s.settings.passwordLock;

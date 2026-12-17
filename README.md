@@ -34,7 +34,20 @@ or Brave. It is young: usable daily, still unpolished in places. See the roadmap
 - **Command bar** (`⌘T` for a new tab, `⌘L` to edit the current URL): URLs, search,
   open tabs, bookmarks (title, tags and notes), history, archived tabs, and commands.
   Narrow it with a prefix: `h ` history, `b ` bookmarks, `t ` open tabs, `c ` the text
-  of pages you read, `>` commands. `⌘↩` forces a new tab.
+  of pages you read, `d ` tabs open on your other computers, `>` commands; a prefix
+  alone lists the most recent. `⌘↩` forces a new tab.
+- **Link previews**: hold Shift over a link for a card with its title, site, description
+  and picture (Settings → General → Link previews: Off, Card, or With a summary, which
+  adds two sentences by the model of Settings → AI). The page is fetched without your
+  cookies, so a preview never acts as you on the site.
+- **Translate Page** (View menu, `⌥⌘T`, right-click, or the command bar): the page's
+  text is translated in place, what is on screen first, by the model of Settings → AI or
+  your own LibreTranslate server; again, or a click on the note in the corner, brings
+  the original back. The language is Chord's own unless Settings → General says
+  otherwise.
+- **Your own shortcuts** (Settings → Keyboard): change or remove any menu shortcut by
+  pressing the new keys; clashes are marked, and an exported configuration carries them
+  to your other computers.
 - **Page search**: Chord remembers the text of the pages you read, on this computer only,
   so `c ` in the command bar finds a page by what it said, not just its title (longer
   queries show a few matches without the prefix too). Pages of private spaces are never
@@ -201,6 +214,11 @@ or Brave. It is young: usable daily, still unpolished in places. See the roadmap
   follow your finds in a curated space. Changes push half a minute after you make them;
   pulls happen at launch and every 15 minutes and only ever add, never remove. Private
   spaces stay out of it. The token is stored encrypted with the OS keychain.
+  **Between computers**: each computer also keeps its open tabs (and, if you turn it on,
+  its last 30 days of history) in `devices/` of the private repository. The others list
+  those tabs under `d ` in the command bar, show the latest few of your most recent
+  other computer at the top of it, and merge the visits into history marked with the
+  computer they were made on.
 - **Curated mode**: a space follows curators — people and feeds that share sites,
   repositories and finds — and their items arrive in the side panel, newest first, with
   unread marks, filters (sites, repos, saved) and one-click opening in the space. Follow

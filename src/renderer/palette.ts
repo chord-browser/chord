@@ -452,6 +452,7 @@ function compute(raw: string): Item[] {
   const archiveOptions: [string, number][] = [['12 hours', 12], ['24 hours', 24], ['7 days', 168], ['30 days', 720], ['never', 0]];
   const commands: { title: string; keywords?: string; subtitle?: string; when?: boolean; run: () => void }[] = [
     { title: 'New Space', run: () => dispatch({ type: 'space.create' }) },
+    { title: 'Translate Page', keywords: 'translate language show original traduci', subtitle: 'Again to show the original', when: !!current && /^(https?|file):/i.test(current.url), run: () => dispatch({ type: 'page.translate', id: current!.id }) },
     { title: s.settings.sidebarOpen ? 'Hide Sidebar' : 'Show Sidebar', keywords: 'toggle sidebar', subtitle: '⌘S', run: () => dispatch({ type: 'sidebar.toggle' }) },
     { title: s.settings.sidebarRail ? 'Hidden Sidebar: Nothing' : 'Hidden Sidebar: Tab Icons', keywords: 'sidebar rail icons collapsed compact toolbar vertical', subtitle: s.settings.sidebarRail ? 'Hide the column of tab icons too' : 'Keep the tabs as a column of icons when the sidebar is hidden', run: () => dispatch({ type: 'settings.update', patch: { sidebarRail: !s.settings.sidebarRail } }) },
     { title: current?.kind === 'pinned' ? 'Unpin Tab' : 'Pin Tab', keywords: 'pin', subtitle: '⌘D', when: !!current && current.kind !== 'favorite', run: () => dispatch({ type: 'tab.togglePin' }) },

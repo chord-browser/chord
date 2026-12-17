@@ -97,6 +97,7 @@ export function buildAppMenu(c: Controller): void {
         { label: 'Add This Page to the Easel', click: d({ type: 'easel.addPage' }) },
         { label: 'Snapshot This Page to the Easel', click: d({ type: 'easel.snapshot' }) },
         { label: 'Picture in Picture', accelerator: 'CmdOrCtrl+Alt+P', click: d({ type: 'media.pip' }) },
+        { label: 'Translate Page / Show Original', accelerator: 'CmdOrCtrl+Alt+T', click: d({ type: 'page.translate' }) },
         { label: 'Side Panel', accelerator: 'CmdOrCtrl+Shift+U', type: 'checkbox', checked: c.state.settings.panelOpen, click: d({ type: 'panel.toggle' }) },
         sep,
         { label: 'Reload', accelerator: 'CmdOrCtrl+R', click: d({ type: 'nav.reload' }) },
@@ -456,6 +457,7 @@ export function pageContextMenu(c: Controller, tabId: TabId, wc: WebContents, p:
     const kind = (p as unknown as { formControlType?: string }).formControlType ?? '';
     if (!kind || /email|text|input/.test(kind)) items.push({ label: `New Email Alias for ${hostOf(p.pageURL) || 'this site'}`, click: () => c.dispatch({ type: 'privacy.alias', tabId }) }, sep);
   }
+  if (/^https?:|^file:/i.test(p.pageURL)) items.push({ label: 'Translate Page / Show Original', click: () => c.dispatch({ type: 'page.translate', id: tabId }) }, sep);
   items.push(
     { label: 'Back', enabled: wc.navigationHistory.canGoBack(), click: () => wc.navigationHistory.goBack() },
     { label: 'Forward', enabled: wc.navigationHistory.canGoForward(), click: () => wc.navigationHistory.goForward() },

@@ -79,6 +79,13 @@
             <p class="s-foot">Hold Shift over a link to see what it is before opening it: title, site, description and picture. The page is fetched without your cookies, so a preview never acts as you on the site. “With a summary” adds two sentences written by the model of Settings → AI from the start of the page's text; that text goes to the model, and only when you hold Shift.</p>
           </div>
 
+          <label>Translation</label>
+          <div>
+            <div class="row"><select id="s-tr-target"></select><div class="seg" id="s-tr-engine"><button data-v="ai">AI model</button><button data-v="libretranslate">LibreTranslate</button></div></div>
+            <div class="row" id="s-tr-server-row" style="margin-top:6px"><input type="url" id="s-tr-server" class="wide" placeholder="LibreTranslate server, e.g. http://localhost:5000" autocomplete="off" spellcheck="false"></div>
+            <p class="s-foot">View → Translate Page (<span class="kbd">⌥⌘T</span>), right-click on a page or the command bar translate the page in place, what is on screen first; do it again, or click the note in the corner, for the original. The text goes to the model of Settings → AI, or to your own <a href="https://github.com/LibreTranslate/LibreTranslate">LibreTranslate</a> server (no account needed when it is yours).</p>
+          </div>
+
           <label>Links from other apps</label>
           <label class="check"><input type="checkbox" id="s-little"> Open them in a Little window (a small window of their own, with “Open in Chord” to move the page into a space)</label>
 

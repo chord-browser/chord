@@ -10,6 +10,7 @@
     "watch": "node esbuild.mjs --watch",
     "start": "node esbuild.mjs --dev && electron .",
     "typecheck": "tsc --noEmit",
+    "smoke": "node scripts/smoke.mjs",
     "test": "node --test \"test/**/*.test.ts\"",
     "dist": "npm run build && electron-builder",
     "dist:mac": "npm run build && electron-builder --mac"

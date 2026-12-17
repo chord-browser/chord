@@ -186,11 +186,34 @@ export class Controller {
   }
 
   init(): void {
-    timed('state', () => {
+    const loaded = timed('state', () => {
       const stored = this.store.load();
       this.firstRun = stored === null;
       this.state = hydrate(stored, this.ctx());
     });
+    if (!loaded) {
+      // a state file Chord cannot read: keep a copy for recovery and start clean
+      this.store.backup();
+      this.state = hydrate(null, this.ctx());
+    }
+    // The channels every Chord page needs come first, each on its own, so a feature
+    // that fails to start below can never leave the windows without them.
+    const handle = (channel: string, fn: (event: IpcMainInvokeEvent, ...args: any[]) => unknown) => timed(`ipc ${channel}`, () => ipcMain.handle(channel, fn));
+    handle('dispatch', (event, message: unknown) => {
+      if (!this.trusted(event) || !isMessage(message)) return;
+      if (this.little.owns(event.sender)) return this.little.command(event.sender, message);
+      if (this.peek.owns(event.sender)) return this.peek.command(event.sender, message);
+      const w = this.windowOf(event.sender);
+      if (w && w !== this.active) this.setActive(w);
+      this.dispatch(message);
+    });
+    handle('state', (event) => (this.trusted(event) ? this.stateFor(this.windowOf(event.sender)) : null));
+    handle('extensions', (event) => (this.trusted(event) ? this.extensions.getStatus() : {}));
+    handle('info', (event) => (this.trusted(event) ? this.appInfo() : null));
+    handle('updates', (event) => (this.trusted(event) ? this.updates.status : null));
+    handle('mcp', (event) => (this.trusted(event) ? this.mcp.status : null));
+    handle('smart', (event) => (this.trusted(event) ? this.smart.getStatus() : {}));
+    handle('downloads', (event) => (this.trusted(event) ? this.downloads.status() : { items: [], active: 0 }));
     setInterval(() => this.apply({ type: 'tick' }), 60_000).unref();
     startLagMonitor();
     // What the chrome pages ask for as soon as they load (sidebar, palette, panel) and
@@ -220,26 +243,11 @@ export class Controller {
     timed('sources', () => this.sources.init());
     // never later than this, even if no window shows (started hidden in the tray)
     setTimeout(() => this.initDeferred(), 3_000).unref();
-    initIdentityIpc();
-    setGoogleSignIn(this.state.settings.googleSignIn);
-
-    ipcMain.handle('dispatch', (event, message: unknown) => {
-      if (!this.trusted(event) || !isMessage(message)) return;
-      if (this.little.owns(event.sender)) return this.little.command(event.sender, message);
-      if (this.peek.owns(event.sender)) return this.peek.command(event.sender, message);
-      const w = this.windowOf(event.sender);
-      if (w && w !== this.active) this.setActive(w);
-      this.dispatch(message);
+    timed('identity', () => {
+      initIdentityIpc();
+      setGoogleSignIn(this.state.settings.googleSignIn);
     });
-    ipcMain.handle('state', (event) => (this.trusted(event) ? this.stateFor(this.windowOf(event.sender)) : null));
-    ipcMain.handle('extensions', (event) => (this.trusted(event) ? this.extensions.getStatus() : {}));
-    ipcMain.handle('info', (event) => (this.trusted(event) ? this.appInfo() : null));
-    ipcMain.handle('updates', (event) => (this.trusted(event) ? this.updates.status : null));
-    ipcMain.handle('mcp', (event) => (this.trusted(event) ? this.mcp.status : null));
-    ipcMain.handle('smart', (event) => (this.trusted(event) ? this.smart.getStatus() : {}));
-    ipcMain.handle('downloads', (event) => (this.trusted(event) ? this.downloads.status() : { items: [], active: 0 }));
-
-    this.refreshMenu();
+    timed('menu', () => this.refreshMenu());
   }
 
   private deferredDone = false;
@@ -578,7 +586,7 @@ export class Controller {
     const focusedNow = activeSpace(next).focused;
     if (focusedNow && focusedNow !== activeSpace(prev).focused) this.smart.seen(focusedNow);
     if (prev.activeSpaceId !== next.activeSpaceId || JSON.stringify(activeSpace(prev).modes) !== JSON.stringify(activeSpace(next).modes)) this.curated.touch(next.activeSpaceId);
-    if (prev.bookmarks !== next.bookmarks || prev.spaces !== next.spaces || prev.shares !== next.shares || prev.favorites !== next.favorites || prev.settings.theme !== next.settings.theme || prev.settings.sync.theme !== next.settings.sync.theme || prev.tabs !== next.tabs) this.sync.schedulePush();
+    if (prev.bookmarks !== next.bookmarks || prev.spaces !== next.spaces || prev.shares !== next.shares || prev.favorites !== next.favorites || prev.settings.theme !== next.settings.theme || prev.settings.sync !== next.settings.sync || prev.tabs !== next.tabs) this.sync.schedulePush();
     if (prev.spaces.map((sp) => `${sp.id}:${sp.focused ?? ''}`).join() !== next.spaces.map((sp) => `${sp.id}:${sp.focused ?? ''}`).join() || JSON.stringify(prev.settings.sourceror) !== JSON.stringify(next.settings.sourceror)) this.sources.refresh();
     if (prev.settings.theme.mode !== next.settings.theme.mode || prev.settings.theme.skin !== next.settings.theme.skin) this.applyChromeColors();
     if (prev.settings.theme !== next.settings.theme || prev.spaces.map((sp) => `${sp.id}:${sp.color}:${sp.name}:${sp.icon ?? ''}`).join() !== next.spaces.map((sp) => `${sp.id}:${sp.color}:${sp.name}:${sp.icon ?? ''}`).join()) this.pushTheme();

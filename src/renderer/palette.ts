@@ -3,7 +3,7 @@
 import { presetsFor } from '../shared/tiling.ts';
 import { LIVE_KINDS, type LiveKind } from '../shared/types.ts';
 import type { FullTextHit } from '../shared/fulltext.ts';
-import type { CaptureSource, DownloadsStatus, HistoryEntry, LockPurpose, Message, SmartStatus, SpaceId, State, Tab } from '../shared/types.ts';
+import type { CaptureSource, DownloadsStatus, HistoryEntry, LockPurpose, Message, RemoteDevice, SmartStatus, SpaceId, State, Tab } from '../shared/types.ts';
 import { downloadRow } from './downloads-view.ts';
 import { activeSpace, focusedTab, isLocked } from '../shared/model.ts';
 import { applyTheme } from './theme.ts';
@@ -47,6 +47,8 @@ let historyTimer = 0;
 let contentHits: FullTextHit[] = [];
 let contentKey = '';
 let contentTimer = 0;
+/** open tabs on the other computers connected to sync, refreshed when the palette opens */
+let devices: RemoteDevice[] = [];
 let lockTarget: { spaceId: SpaceId; purpose: LockPurpose } | null = null;
 let intent: 'new' | 'current' = 'new';
 let items: Item[] = [];
@@ -235,6 +237,10 @@ function showPalette(i: 'new' | 'current', query: string): void {
   document.body.className = 'mode-palette';
   input.value = query;
   intentHint.textContent = i === 'current' ? 'this tab' : 'new tab';
+  void api.getSync().then((st) => {
+    devices = st?.devices ?? [];
+    if (mode === 'palette' && devices.length) update();
+  });
   update();
   input.focus();
   input.select();
@@ -376,12 +382,13 @@ function score(query: string, ...fields: string[]): number {
 }
 
 /** "h ", "b ", "t ", "c " and ">" narrow the command bar to history, bookmarks, tabs, the text of pages read or commands. */
-function scopeOf(raw: string): { scope: 'all' | 'history' | 'bookmarks' | 'tabs' | 'content' | 'commands'; query: string } {
+function scopeOf(raw: string): { scope: 'all' | 'history' | 'bookmarks' | 'tabs' | 'content' | 'devices' | 'commands'; query: string } {
   const t = raw.trim();
-  const m = /^(h|b|t|c|history|bookmarks|bm|tabs|content)\s+(.*)$/i.exec(t);
+  // "h ", "b ", "d "… with nothing after list the most recent of that kind
+  const m = /^(h|b|t|c|d|history|bookmarks|bm|tabs|content|devices)\s+(.*)$/is.exec(raw.trimStart());
   if (m) {
     const k = m[1].toLowerCase();
-    return { scope: k.startsWith('h') ? 'history' : k.startsWith('b') ? 'bookmarks' : k.startsWith('c') ? 'content' : 'tabs', query: m[2].trim() };
+    return { scope: k.startsWith('h') ? 'history' : k.startsWith('b') ? 'bookmarks' : k.startsWith('c') ? 'content' : k.startsWith('d') ? 'devices' : 'tabs', query: m[2].trim() };
   }
   if (t.startsWith('>')) return { scope: 'commands', query: t.slice(1).trim() };
   return { scope: 'all', query: t };
@@ -423,6 +430,22 @@ function compute(raw: string): Item[] {
       hint: 'Switch',
       run: () => dispatch({ type: 'tab.activate', id: t.id }),
     });
+  }
+
+  // tabs open on the other computers: the latest few of the most recent one while nothing is
+  // typed, matches as you type, all of them under "d "
+  if (devices.length && (scope === 'devices' || scope === 'all')) {
+    const open = new Set(Object.values(s.tabs).map((t) => t.url));
+    const fresh = Date.now() - 24 * 3600_000;
+    for (const d of scope === 'devices' || query ? devices : devices.filter((x) => x.updatedAt > fresh).slice(0, 1)) {
+      const hits = d.tabs
+        .filter((t) => !open.has(t.url))
+        .map((t) => ({ t, score: query ? score(query, t.title, t.url) : 1 }))
+        .filter((x) => x.score > 0)
+        .sort((a, b) => b.score - a.score || b.t.at - a.t.at)
+        .slice(0, scope === 'devices' ? 60 : query ? 4 : 3);
+      for (const { t } of hits) out.push({ group: `On ${d.name}`, icon: svg(ICONS.globe, 18), title: t.title || hostOf(t.url), subtitle: `${hostOf(t.url)} · ${t.space}`, run: navigate(t.url) });
+    }
   }
 
   const nextForSplit = [...space.pinned, ...space.today].find((id) => !space.panes.includes(id));

@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { mkdir, unlink, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 
@@ -28,10 +28,27 @@ export class Store<T> {
   }
 
   load(): unknown {
+    let text: string;
     try {
-      return JSON.parse(readFileSync(this.file, 'utf8'));
+      text = readFileSync(this.file, 'utf8');
     } catch {
+      return null; // no file yet
+    }
+    try {
+      return JSON.parse(text);
+    } catch {
+      // a damaged file: keep it for recovery before it is overwritten by a fresh one
+      this.backup();
       return null;
+    }
+  }
+
+  /** Puts a copy of the file aside (file.broken-<time>) so a bad start never loses it. */
+  backup(): void {
+    try {
+      if (existsSync(this.file)) copyFileSync(this.file, `${this.file}.broken-${Date.now()}`);
+    } catch (err) {
+      console.error('Could not keep a copy of', this.file, err);
     }
   }
 

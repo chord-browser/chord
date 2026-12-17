@@ -3,8 +3,9 @@ import { dirname, join } from 'node:path';
 import { existsSync, writeFileSync, readFileSync } from 'node:fs';
 import { Controller } from './controller.ts';
 import { configureSession } from './session.ts';
-import { installErrorHandlers, mark, warnIfTranslated } from './diagnostics.ts';
+import { installErrorHandlers, mark, recordMainError, warnIfTranslated } from './diagnostics.ts';
 import { registerInternalScheme } from './internal.ts';
+import { SMOKE, runSmoke } from './smoke.ts';
 import { applyStartupFlags } from './flags.ts';
 import { plainChromiumUserAgent, rememberElectronUserAgent } from './identity.ts';
 
@@ -25,6 +26,8 @@ const portableDir = process.env.PORTABLE_EXECUTABLE_DIR ?? (existsSync(join(exeD
 if (portableDir) {
   app.setPath('userData', join(portableDir, 'ChordData'));
 }
+// the CI smoke test runs on a throwaway profile (see smoke.ts)
+if (SMOKE.report && SMOKE.profile) app.setPath('userData', SMOKE.profile);
 applyStartupFlags();
 
 /**
@@ -63,8 +66,15 @@ if (!app.requestSingleInstanceLock()) {
     await Promise.race([widevine, new Promise((r) => setTimeout(r, 1500))]);
     configureSession();
     controller = new Controller();
-    controller.init();
+    // Whatever fails during start-up is recorded (Copy Diagnostics) and the window opens
+    // anyway: a browser that does not start cannot even update itself to a fix.
+    try {
+      controller.init();
+    } catch (err) {
+      recordMainError('start-up failed', err);
+    }
     controller.openInitialWindows();
+    if (SMOKE.report) void runSmoke(controller);
     warnIfTranslated(controller);
     const url = pendingUrl ?? urlFromArgv(process.argv.slice(1));
     if (url) controller.openUrl(url);

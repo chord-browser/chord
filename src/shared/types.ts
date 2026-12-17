@@ -608,6 +608,10 @@ export interface SyncSettings {
   publicRepo: string;
   /** OAuth App client ID for "Sign in with GitHub" (device flow); empty uses Chord's own */
   clientId?: string;
+  /** share this computer's open tabs with the other computers (default on) */
+  tabs?: boolean;
+  /** share the last 30 days of history and merge the others' (default off) */
+  history?: boolean;
 }
 /** What a Little window's bar shows. */
 export interface LittleStatus {
@@ -634,6 +638,28 @@ export interface SyncStatus {
   canLogin: boolean;
   /** the GitHub CLI is installed and logged in */
   ghCli: boolean;
+  /** this computer, as other computers see it */
+  device: { id: string; name: string };
+  /** the other computers connected to the same sync, newest first */
+  devices: RemoteDevice[];
+}
+
+/** An open tab on another computer, from its devices/<id>.json in the private repository. */
+export interface RemoteTab {
+  url: string;
+  title: string;
+  /** name of its space, "Favorites" for favorites */
+  space: string;
+  kind: TabKind;
+  /** last time it was active there */
+  at: number;
+}
+export interface RemoteDevice {
+  id: string;
+  name: string;
+  platform: string;
+  updatedAt: number;
+  tabs: RemoteTab[];
 }
 
 export interface State {
@@ -1065,6 +1091,8 @@ export interface HistoryEntry {
   url: string;
   title: string;
   at: number;
+  /** the computer the visit was made on, for visits that came through sync */
+  device?: string;
 }
 export interface HistoryQuery {
   query?: string;

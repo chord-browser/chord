@@ -1,0 +1,67 @@
+import { app } from 'electron';
+import { writeFileSync } from 'node:fs';
+import type { Controller } from './controller.ts';
+import { failedInits, mainErrorTexts, startupMarks } from './diagnostics.ts';
+import { worker } from './worker.ts';
+
+/**
+ * Smoke test mode, for CI (scripts/smoke.mjs). Set CHORD_SMOKE_REPORT to a file path and
+ * Chord starts as usual, then checks that a window appeared, that a page loads in a
+ * tab, that the utility process answers and that the page reached the full-text index;
+ * it writes what it saw to that file as JSON and quits with 0 (all good) or 1.
+ *
+ * CHORD_SMOKE_PROFILE is the profile folder to use (a fresh one, so nothing of the
+ * user's is touched) and CHORD_SMOKE_URL the page to open; CHORD_SMOKE_WORD is a word
+ * that page contains.
+ */
+export const SMOKE = {
+  report: process.env.CHORD_SMOKE_REPORT ?? '',
+  profile: process.env.CHORD_SMOKE_PROFILE ?? '',
+  url: process.env.CHORD_SMOKE_URL ?? '',
+  word: process.env.CHORD_SMOKE_WORD ?? '',
+};
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+async function until(check: () => boolean | Promise<boolean>, ms: number): Promise<boolean> {
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    try {
+      if (await check()) return true;
+    } catch {
+      /* not yet */
+    }
+    await sleep(250);
+  }
+  return false;
+}
+
+export async function runSmoke(c: Controller): Promise<void> {
+  const result: Record<string, unknown> = {};
+  const checks: Record<string, boolean> = {};
+  try {
+    checks.windowShown = await until(() => [...c.windows.values()].some((w) => w.alive() && w.win.isVisible()), 30_000);
+    // the deferred start-up runs right after the first window, or 3 s after launch
+    await sleep(4_000);
+    if (SMOKE.url) {
+      c.apply({ type: 'tab.new', url: SMOKE.url, activate: true });
+      checks.pageLoaded = await until(() => Object.values(c.state.tabs).some((t) => t.url.startsWith(SMOKE.url) && t.awake && !t.loading && Boolean(t.title)), 30_000);
+      result.tabs = Object.values(c.state.tabs).map((t) => ({ url: t.url, title: t.title, awake: t.awake, loading: Boolean(t.loading) }));
+    }
+    checks.worker = await until(async () => typeof (await worker.call('index.stats', {}, 5_000)).docs === 'number', 15_000);
+    if (SMOKE.url && SMOKE.word) {
+      checks.pageSearch = await until(async () => (await worker.call('index.search', { query: SMOKE.word }, 5_000)).length > 0, 20_000);
+    }
+  } catch (err) {
+    result.exception = err instanceof Error ? `${err.message}\n${err.stack ?? ''}` : String(err);
+  }
+  const failed = failedInits();
+  const errors = mainErrorTexts();
+  checks.noFailedInits = failed.length === 0;
+  checks.noMainErrors = errors.length === 0;
+  const ok = Object.values(checks).every(Boolean) && !result.exception;
+  Object.assign(result, { ok, checks, failedInits: failed, mainErrors: errors, marks: startupMarks(), version: app.getVersion(), electron: process.versions.electron });
+  writeFileSync(SMOKE.report, JSON.stringify(result, null, 2));
+  c.flush();
+  app.exit(ok ? 0 : 1);
+}

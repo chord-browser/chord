@@ -29,16 +29,41 @@ export function mark(name: string): void {
 
 // ---- start-up work: how long each manager's init() took on the main thread ----
 
-const inits: { name: string; ms: number }[] = [];
+const inits: { name: string; ms: number; error?: string }[] = [];
 
-/** Runs fn and records how long it blocked the main process. */
-export function timed(name: string, fn: () => void): void {
+/**
+ * Runs one part of start-up and records how long it blocked the main process. A part
+ * that throws is recorded and skipped: Chord starts without that feature instead of
+ * not starting at all (a single failing init used to stop every window from opening).
+ * Returns false when it failed.
+ */
+export function timed(name: string, fn: () => void): boolean {
   const t = performance.now();
+  const ms = () => Math.round((performance.now() - t) * 10) / 10;
   try {
     fn();
-  } finally {
-    inits.push({ name, ms: Math.round((performance.now() - t) * 10) / 10 });
+    inits.push({ name, ms: ms() });
+    return true;
+  } catch (err) {
+    inits.push({ name, ms: ms(), error: err instanceof Error ? err.message : String(err) });
+    recordMainError(`start-up of ${name} failed`, err);
+    return false;
   }
+}
+
+/** Parts of start-up that failed, for diagnostics and the smoke test. */
+export function failedInits(): { name: string; error: string }[] {
+  return inits.filter((i) => i.error).map((i) => ({ name: i.name, error: i.error! }));
+}
+
+/** Errors the main process recorded (uncaught, unhandled, failed start-up). */
+export function mainErrorTexts(): string[] {
+  return mainErrors.map((e) => e.text);
+}
+
+/** Start-up marks so far, for the smoke test. */
+export function startupMarks(): Record<string, number> {
+  return Object.fromEntries(marks.map((m) => [m.name, m.ms]));
 }
 
 export function markFirstPage(): void {
@@ -234,7 +259,8 @@ export async function collectDiagnostics(c: Controller): Promise<string> {
   lines.push('');
   lines.push('## Startup (ms after process start)');
   push('marks', marks.map((m) => `${m.name}=${m.ms}`).join(' '));
-  push('inits', inits.map((i) => `${i.name}=${i.ms}`).join(' '));
+  push('inits', inits.map((i) => `${i.name}=${i.ms}${i.error ? '!' : ''}`).join(' '));
+  for (const f of failedInits()) push('init failed', `${f.name}: ${f.error}`);
   push('init total', Math.round(inits.reduce((sum, i) => sum + i.ms, 0)));
   push('portable', Boolean(process.env.PORTABLE_EXECUTABLE_DIR) || app.getPath('userData').endsWith('ChordData'));
   lines.push('');

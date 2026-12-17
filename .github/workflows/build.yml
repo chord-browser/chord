@@ -30,9 +30,24 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  smoke:
+    name: Smoke test (starts the app)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      # Chord must open a window, load a page, run its utility process and index the
+      # page, with no start-up errors (src/main/smoke.ts). A release cannot ship without.
+      - run: xvfb-run -a npm run smoke
+
   package:
     name: Package ${{ matrix.name }}
-    needs: check
+    needs: [check, smoke]
     strategy:
       fail-fast: false
       matrix:

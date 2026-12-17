@@ -2,13 +2,16 @@ import { sharedFiles } from '../shared/share.ts';
 import { app, ipcMain, net, safeStorage } from 'electron';
 import { join } from 'node:path';
 import { readFileSync, writeFileSync, unlinkSync } from 'node:fs';
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
+import { hostname } from 'node:os';
 import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import type { Bookmark, SyncStatus } from '../shared/types.ts';
 import { exportConfig, parseConfig } from '../shared/config.ts';
 import { renderBookmarksJson, renderFeed, renderLinkroll } from '../shared/bookmarks.ts';
 import type { Controller } from './controller.ts';
+import { deviceFile, deviceHistory, parseDevice, remoteDevices, type DeviceFile } from '../shared/devices.ts';
+import { Store } from './store.ts';
 
 /**
  * Sync through GitHub. Chord creates two repositories for the user: a private
@@ -26,6 +29,8 @@ export const CHORD_GITHUB_CLIENT_ID = '';
 const GH_PATHS = ['/opt/homebrew/bin/gh', '/usr/local/bin/gh', '/usr/bin/gh', '/home/linuxbrew/.linuxbrew/bin/gh', 'C:\\Program Files\\GitHub CLI\\gh.exe'];
 const PUSH_DELAY = 30_000;
 const PULL_EVERY = 15 * 60_000;
+/** this computer's devices/<id>.json is rewritten at least this often, so others see it is alive */
+const DEVICE_REFRESH = 6 * 3600_000;
 
 interface Shas {
   [key: string]: string | undefined;
@@ -48,6 +53,12 @@ export class SyncManager {
   private login: { userCode: string; url: string; expiresAt: number; deviceCode: string; interval: number; timer: NodeJS.Timeout | null } | null = null;
   private ghPath: string | null = null;
   private ghLoggedIn = false;
+  /** this computer in devices/: a random id kept in the profile, and its host name */
+  private deviceId = '';
+  private readonly deviceName = hostname().replace(/\.(local|lan|home)$/i, '') || 'Computer';
+  /** the other computers' files, as last pulled (kept on disk so the palette has them at launch) */
+  private remote = new Map<string, DeviceFile>();
+  private deviceStore: Store<DeviceFile[]> | null = null;
 
   constructor(c: Controller) {
     this.c = c;
@@ -55,6 +66,13 @@ export class SyncManager {
 
   init(): void {
     this.token = this.readToken();
+    this.deviceId = this.readDeviceId();
+    this.deviceStore = new Store(join(app.getPath('userData'), 'devices.json'));
+    const cached = this.deviceStore.load();
+    if (Array.isArray(cached)) for (const f of cached) {
+      const d = parseDevice(JSON.stringify(f));
+      if (d && d.id !== this.deviceId) this.remote.set(d.id, { ...d, history: undefined });
+    }
     void this.detectGh();
     ipcMain.handle('sync', (event) => (this.c.trustedEvent(event) ? this.status() : null));
     if (this.connected()) {
@@ -87,7 +105,36 @@ export class SyncManager {
       login: this.login ? { userCode: this.login.userCode, url: this.login.url, expiresAt: this.login.expiresAt } : undefined,
       canLogin: Boolean(this.clientId()),
       ghCli: this.ghLoggedIn,
+      device: { id: this.deviceId, name: this.deviceName },
+      devices: this.connected() ? remoteDevices(this.remote.values(), Date.now()) : [],
     };
+  }
+
+  private readDeviceId(): string {
+    const file = join(app.getPath('userData'), 'device-id');
+    try {
+      const id = readFileSync(file, 'utf8').trim();
+      if (/^[\w-]{4,64}$/.test(id)) return id;
+    } catch {
+      /* first time */
+    }
+    const id = randomBytes(8).toString('hex');
+    try {
+      writeFileSync(file, id);
+    } catch (err) {
+      console.warn('sync: could not keep the device id', err);
+    }
+    return id;
+  }
+
+  /** This computer's devices/<id>.json, if it shares tabs or history at all. */
+  private deviceContent(now: number): { content: string; body: string } | null {
+    const s = this.settings;
+    const tabs = s.tabs !== false;
+    if (!tabs && !s.history) return null;
+    const file = deviceFile(this.deviceId, this.deviceName, process.platform, this.c.state, s.history ? deviceHistory(this.c.history.entries(), now) : null, now);
+    if (!tabs) file.tabs = [];
+    return { content: JSON.stringify(file), body: JSON.stringify({ ...file, updatedAt: 0 }) };
   }
 
   private clientId(): string {
@@ -245,6 +292,8 @@ export class SyncManager {
     }
     if (this.pullTimer) clearInterval(this.pullTimer);
     this.pullTimer = null;
+    this.remote.clear();
+    this.deviceStore?.save([]);
     this.c.apply({ type: 'settings.update', patch: { sync: { ...this.settings, enabled: false } } });
     this.error = '';
     this.send();
@@ -314,6 +363,16 @@ export class SyncManager {
         await this.removePath(s.publicRepo, path);
         delete this.pushed[key];
       }
+      const device = this.deviceContent(now);
+      if (device) {
+        const key = `${s.privateRepo}/devices/${this.deviceId}.json`;
+        const body = createHash('sha1').update(device.body).digest('hex');
+        if (force || this.pushed[`${key}#body`] !== body || now - (Number(this.pushed[`${key}#at`]) || 0) > DEVICE_REFRESH) {
+          await this.put(s.privateRepo, `devices/${this.deviceId}.json`, device.content, `Chord: tabs of ${this.deviceName}`);
+          this.pushed[`${key}#body`] = body;
+          this.pushed[`${key}#at`] = String(now);
+        }
+      }
       for (const [repo, path, content] of files) {
         const key = `${repo}/${path}`;
         const hash = createHash('sha1').update(content).digest('hex');
@@ -369,6 +428,7 @@ export class SyncManager {
         else console.warn('sync: remote config not applied:', parsed.error);
         this.shas[`${s.privateRepo}/config.json#pulled`] = cfg.sha;
       }
+      await this.pullDevices();
       this.lastPull = Date.now();
       this.error = '';
     } catch (err) {
@@ -377,6 +437,36 @@ export class SyncManager {
       this.busy = false;
       this.send();
     }
+  }
+
+  /** The other computers' tabs, and their visits when history sync is on. */
+  private async pullDevices(): Promise<void> {
+    const s = this.settings;
+    const list = (await this.api('GET', `/repos/${s.user}/${s.privateRepo}/contents/devices`)) as { name: string; path: string; sha: string; type: string }[] | null;
+    if (!Array.isArray(list)) return;
+    const present = new Set<string>();
+    let changed = false;
+    for (const e of list) {
+      const m = /^([\w-]{4,64})\.json$/.exec(e.name);
+      if (e.type !== 'file' || !m || m[1] === this.deviceId) continue;
+      present.add(m[1]);
+      // the key changes with the history setting, so turning it on merges what was already pulled
+      const key = `${s.privateRepo}/${e.path}#pulled${s.history ? '+history' : ''}`;
+      if (this.shas[key] === e.sha && this.remote.has(m[1])) continue;
+      const got = await this.get(s.privateRepo, e.path);
+      const file = got ? parseDevice(got.content) : null;
+      if (!file || file.id !== m[1]) continue;
+      if (file.history?.length && s.history) this.c.history.importVisits(file.history, file.name);
+      this.remote.set(file.id, { ...file, history: undefined });
+      this.shas[key] = e.sha;
+      changed = true;
+    }
+    for (const id of [...this.remote.keys()]) {
+      if (present.has(id)) continue;
+      this.remote.delete(id);
+      changed = true;
+    }
+    if (changed) this.deviceStore?.save([...this.remote.values()]);
   }
 
   // ---- GitHub ----

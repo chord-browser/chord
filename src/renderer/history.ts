@@ -74,7 +74,7 @@ function row(e: HistoryEntry): HTMLElement {
       'a',
       { class: 'text', href: e.url, onclick: (ev: MouseEvent) => { ev.preventDefault(); dispatch({ type: 'tab.new', url: e.url }); } },
       h('span', { class: 'title' }, e.title || e.url),
-      h('span', { class: 'host' }, host),
+      h('span', { class: 'host' }, e.device ? `${host} · on ${e.device}` : host),
     ),
     h('button', { class: 'remove', title: 'Remove from history', onclick: () => dispatch({ type: 'history.remove', id: e.id }) }, '×'),
   );

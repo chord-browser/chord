@@ -864,6 +864,10 @@ $('#s-sync-now').onclick = () => dispatch({ type: 'sync.now' });
 const sSyncTheme = $('#s-sync-theme');
 segment(sSyncTheme, (v) => state && dispatch({ type: 'settings.update', patch: { sync: { ...state.settings.sync, theme: v as 'elegant' | 'pragmatic' | 'digg' } } }));
 $('#s-sync-disconnect').onclick = () => dispatch({ type: 'sync.disconnect' });
+const sSyncTabs = $<HTMLInputElement>('#s-sync-tabs');
+const sSyncHistory = $<HTMLInputElement>('#s-sync-history');
+sSyncTabs.onchange = () => state && dispatch({ type: 'settings.update', patch: { sync: { ...state.settings.sync, tabs: sSyncTabs.checked } } });
+sSyncHistory.onchange = () => state && dispatch({ type: 'settings.update', patch: { sync: { ...state.settings.sync, history: sSyncHistory.checked } } });
 api.onSync((st) => {
   syncStatus = st;
   renderSync();
@@ -896,6 +900,21 @@ function renderSync(): void {
   if (state) sSyncTheme.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === (state!.settings.sync.theme ?? 'elegant')));
   const t = (ts: number) => (ts ? new Date(ts).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'never');
   $('#s-sync-state').textContent = `${st.busy ? 'Syncing… · ' : ''}last push ${t(st.lastPush)} · last pull ${t(st.lastPull)}`;
+  $('#s-sync-device').textContent = st.device.name;
+  if (state) {
+    sSyncTabs.checked = state.settings.sync.tabs !== false;
+    sSyncHistory.checked = state.settings.sync.history === true;
+  }
+  $('#s-sync-devices').replaceChildren(
+    ...st.devices.map((d) =>
+      h(
+        'details',
+        { class: 's-device' },
+        h('summary', {}, h('b', {}, d.name), ` · ${d.tabs.length} open ${d.tabs.length === 1 ? 'tab' : 'tabs'} · seen ${t(d.updatedAt)}`),
+        ...d.tabs.slice(0, 100).map((tab) => h('div', { class: 's-device-tab' }, link(tab.url, tab.title || tab.url), h('span', { class: 's-foot' }, ` ${tab.space}`))),
+      ),
+    ),
+  );
   const s = state;
   if (!s) return;
   const sharedSpaces = s.spaces.filter((sp) => sp.shared);

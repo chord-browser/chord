@@ -54,15 +54,20 @@ export class HistoryManager {
     return { entries: matches.slice(0, limit), total: matches.length };
   }
 
+  /** Every entry, newest first (sync reads this computer's own recent visits from it). */
+  entries(): readonly HistoryEntry[] {
+    return this.items;
+  }
+
   /** Merge visits from another browser: nothing is duplicated, newest stays first. Returns how many were new. */
-  importVisits(visits: { url: string; title: string; at: number }[]): number {
+  importVisits(visits: { url: string; title: string; at: number }[], device?: string): number {
     const have = new Set(this.items.map((e) => `${e.url}@${Math.round(e.at / 1000)}`));
     const fresh: HistoryEntry[] = [];
     for (const v of visits) {
       const key = `${v.url}@${Math.round(v.at / 1000)}`;
       if (have.has(key)) continue;
       have.add(key);
-      fresh.push({ id: `${v.at}-i${++this.seq}`, url: v.url, title: v.title || v.url, at: v.at });
+      fresh.push({ id: `${v.at}-i${++this.seq}`, url: v.url, title: v.title || v.url, at: v.at, ...(device ? { device } : {}) });
     }
     if (!fresh.length) return 0;
     this.items = [...this.items, ...fresh].sort((a, b) => b.at - a.at).slice(0, MAX_ENTRIES);
@@ -90,6 +95,7 @@ export class HistoryManager {
 
   private changed(): void {
     this.store.save(this.items);
+    if (this.c.state.settings.sync.history) this.c.sync.schedulePush();
     if (this.timer) return;
     this.timer = setTimeout(() => {
       this.timer = null;

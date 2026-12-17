@@ -65,6 +65,8 @@ export function mergeSettings(raw: unknown): Settings {
   const sync: Settings['sync'] = { enabled: rsync.enabled === true, user: typeof rsync.user === 'string' ? rsync.user.slice(0, 60) : '', privateRepo: repoName(rsync.privateRepo, 'chord-private'), publicRepo: repoName(rsync.publicRepo, 'chord-bookmarks') };
   if (typeof rsync.clientId === 'string' && /^[\w.]{10,80}$/.test(rsync.clientId)) sync.clientId = rsync.clientId;
   if (rsync.theme === 'pragmatic' || rsync.theme === 'digg' || rsync.theme === 'elegant') sync.theme = rsync.theme;
+  if (rsync.tabs === false) sync.tabs = false;
+  if (rsync.history === true) sync.history = true;
   const mqtt = cleanMqtt(r.mqtt);
   const privacy = cleanPrivacy(r.privacy);
   const rs = (typeof r.sourceror === 'object' && r.sourceror !== null ? r.sourceror : {}) as Partial<Settings['sourceror']>;

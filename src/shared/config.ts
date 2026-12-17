@@ -67,7 +67,7 @@ export interface ChordConfig {
 
 export type ImportMode = 'merge' | 'replace';
 
-const SETTING_KEYS: (keyof Settings)[] = ['theme', 'smartPages', 'askDownloadPath', 'downloadDir', 'closeToTray', 'tilings', 'boosts', 'routes', 'autoPip', 'ai', 'addressBar', 'sidebarOpen', 'sidebarRail', 'shortcuts', 'sidebarWidth', 'archiveAfterHours', 'sleepAfterMinutes', 'pageSearch', 'shields', 'privacy', 'searchEngine', 'googleSignIn', 'passkeys', 'littleWindows', 'peek', 'autofill', 'sourceror'];
+const SETTING_KEYS: (keyof Settings)[] = ['theme', 'smartPages', 'askDownloadPath', 'downloadDir', 'closeToTray', 'tilings', 'boosts', 'routes', 'autoPip', 'ai', 'addressBar', 'sidebarOpen', 'sidebarRail', 'shortcuts', 'linkPreview', 'sidebarWidth', 'archiveAfterHours', 'sleepAfterMinutes', 'pageSearch', 'shields', 'privacy', 'searchEngine', 'googleSignIn', 'passkeys', 'littleWindows', 'peek', 'autofill', 'sourceror'];
 
 function tabToConfig(tab: Tab): ConfigTab {
   const out: ConfigTab = { url: tab.homeUrl ?? tab.url };
@@ -174,6 +174,7 @@ export function parseConfig(text: string): ParseResult {
       const r = raw.settings;
       if (typeof r.sidebarOpen === 'boolean') settings.sidebarOpen = r.sidebarOpen;
       if (typeof r.sidebarRail === 'boolean') settings.sidebarRail = r.sidebarRail;
+      if (r.linkPreview === 'off' || r.linkPreview === 'card' || r.linkPreview === 'summary') settings.linkPreview = r.linkPreview;
       const shortcuts = cleanShortcuts(r.shortcuts);
       if (shortcuts) settings.shortcuts = shortcuts;
       if (typeof r.sidebarWidth === 'number') settings.sidebarWidth = r.sidebarWidth;

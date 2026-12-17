@@ -1,4 +1,4 @@
-import { app } from 'electron';
+import { app, session } from 'electron';
 import { writeFileSync } from 'node:fs';
 import type { Controller } from './controller.ts';
 import { failedInits, mainErrorTexts, startupMarks } from './diagnostics.ts';
@@ -52,6 +52,12 @@ export async function runSmoke(c: Controller): Promise<void> {
     checks.worker = await until(async () => typeof (await worker.call('index.stats', {}, 5_000)).docs === 'number', 15_000);
     if (SMOKE.url && SMOKE.word) {
       checks.pageSearch = await until(async () => (await worker.call('index.search', { query: SMOKE.word }, 5_000)).length > 0, 20_000);
+    }
+    if (SMOKE.url) {
+      // a link preview of the same page, fetched without credentials
+      const p = await c.previews.preview(SMOKE.url, session.defaultSession);
+      result.preview = { title: p.title, error: p.error ?? '' };
+      checks.linkPreview = p.title === 'Smoke test page' && !p.error;
     }
     // every menu shortcut has an id, and the ones the code relies on exist
     const keys = menuShortcuts();

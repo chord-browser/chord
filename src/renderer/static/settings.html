@@ -10,12 +10,6 @@
 <body>
   <main class="page settings">
     <h1>Settings</h1>
-    <nav class="tabs" id="s-tabs"><button data-v="general">General</button><button data-v="appearance">Appearance</button><button data-v="privacy">Privacy</button><button data-v="layouts">Layouts</button><button data-v="addins">Add-ins</button><button data-v="boosts">Boosts</button><button data-v="routes">Routes</button><button data-v="passwords">Passwords</button><button data-v="sync">Sync</button><button data-v="connected">Connected</button><button data-v="ai">AI</button><button data-v="about">About</button></nav>
-    <section class="s-body">
-
-<body>
-  <main class="page settings">
-    <h1>Settings</h1>
     <nav class="tabs" id="s-tabs">
       <span class="grp">Browsing</span>
       <button data-v="general">General</button>
@@ -78,6 +72,12 @@
 
           <label>Peek</label>
           <label class="check"><input type="checkbox" id="s-peek"> Links that leave the site of a pinned or favorite tab open in a preview over the page (Esc closes it, ⌘⇧O makes it a tab)</label>
+
+          <label>Link previews</label>
+          <div>
+            <div class="seg" id="s-linkpreview"><button data-v="off">Off</button><button data-v="card">Card</button><button data-v="summary">With a summary</button></div>
+            <p class="s-foot">Hold Shift over a link to see what it is before opening it: title, site, description and picture. The page is fetched without your cookies, so a preview never acts as you on the site. “With a summary” adds two sentences written by the model of Settings → AI from the start of the page's text; that text goes to the model, and only when you hold Shift.</p>
+          </div>
 
           <label>Links from other apps</label>
           <label class="check"><input type="checkbox" id="s-little"> Open them in a Little window (a small window of their own, with “Open in Chord” to move the page into a space)</label>

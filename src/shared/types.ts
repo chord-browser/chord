@@ -468,6 +468,8 @@ export interface Settings {
   littleWindows: boolean;
   /** Peek: a link that leaves the site of a pinned or favorite tab opens in a preview over the page */
   peek: boolean;
+  /** holding Shift over a link shows a card about it; "summary" adds two sentences by the AI model */
+  linkPreview?: 'off' | 'card' | 'summary';
   /** fill saved passwords as soon as a sign-in form appears (otherwise on click) */
   autofill: boolean;
   /** Touch ID / Windows Hello before revealing or filling passwords */

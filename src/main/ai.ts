@@ -15,6 +15,12 @@ const SYSTEM = `You are the assistant built into Chord, a web browser. You help 
 You have tools to list the space's tabs, read a page's text, open and navigate tabs, and fetch URLs. Pages may also expose their own tools (names starting with "page_"); use them when they fit the request.
 Be concise. Quote the page when you rely on it. Never invent page content: read it first.`;
 
+interface CompleteOptions {
+  /** instructions in place of the browsing assistant's */
+  system?: string;
+  maxTokens?: number;
+}
+
 interface ToolDef {
   name: string;
   description: string;
@@ -286,12 +292,24 @@ export class AiManager {
 
   // ---- providers ----
 
-  private async complete(transcript: ChatTurn[], tools: ToolDef[], signal: AbortSignal): Promise<{ text: string; calls: ToolCall[] }> {
-    const { ai } = this.c.state.settings;
-    return ai.provider === 'anthropic' ? this.completeAnthropic(transcript, tools, signal) : this.completeOpenAi(transcript, tools, signal);
+  /** A single question with its own instructions, no tools and no chat: link-preview summaries. */
+  async ask(system: string, prompt: string, signal: AbortSignal, maxTokens = 300): Promise<string> {
+    const reply = await this.complete([{ role: 'user', content: prompt }], [], signal, { system, maxTokens });
+    return reply.text.trim();
   }
 
-  private async completeAnthropic(transcript: ChatTurn[], tools: ToolDef[], signal: AbortSignal): Promise<{ text: string; calls: ToolCall[] }> {
+  /** Whether a model is set up at all (a key for Anthropic; an endpoint for the others). */
+  configured(): boolean {
+    const { ai } = this.c.state.settings;
+    return ai.provider === 'anthropic' ? this.hasKey() : Boolean(ai.baseUrl && ai.model);
+  }
+
+  private async complete(transcript: ChatTurn[], tools: ToolDef[], signal: AbortSignal, opts: CompleteOptions = {}): Promise<{ text: string; calls: ToolCall[] }> {
+    const { ai } = this.c.state.settings;
+    return ai.provider === 'anthropic' ? this.completeAnthropic(transcript, tools, signal, opts) : this.completeOpenAi(transcript, tools, signal, opts);
+  }
+
+  private async completeAnthropic(transcript: ChatTurn[], tools: ToolDef[], signal: AbortSignal, opts: CompleteOptions = {}): Promise<{ text: string; calls: ToolCall[] }> {
     const apiKey = this.key();
     if (!apiKey) throw new Error('No API key: add one in Settings → AI.');
     const client = new Anthropic({ apiKey, maxRetries: 1 });
@@ -311,8 +329,8 @@ export class AiManager {
     const response = await client.beta.messages.create(
       {
         model,
-        max_tokens: 16000,
-        system: SYSTEM,
+        max_tokens: opts.maxTokens ?? 16000,
+        system: opts.system ?? SYSTEM,
         betas: ['server-side-fallback-2026-07-01'],
         fallbacks: 'default',
         tools: tools.map((t): Anthropic.Beta.BetaTool => ({ name: t.name, description: t.description, input_schema: t.parameters as Anthropic.Beta.BetaTool['input_schema'] })),
@@ -330,10 +348,10 @@ export class AiManager {
     return { text, calls };
   }
 
-  private async completeOpenAi(transcript: ChatTurn[], tools: ToolDef[], signal: AbortSignal): Promise<{ text: string; calls: ToolCall[] }> {
+  private async completeOpenAi(transcript: ChatTurn[], tools: ToolDef[], signal: AbortSignal, opts: CompleteOptions = {}): Promise<{ text: string; calls: ToolCall[] }> {
     const { ai } = this.c.state.settings;
     const base = (ai.baseUrl || 'http://localhost:11434/v1').replace(/\/+$/, '');
-    const messages: Record<string, unknown>[] = [{ role: 'system', content: SYSTEM }];
+    const messages: Record<string, unknown>[] = [{ role: 'system', content: opts.system ?? SYSTEM }];
     for (const t of transcript) {
       if (t.role === 'user') messages.push({ role: 'user', content: t.content });
       else if (t.role === 'assistant') {
@@ -351,6 +369,7 @@ export class AiManager {
       body: JSON.stringify({
         model: ai.model,
         messages,
+        ...(opts.maxTokens ? { max_tokens: opts.maxTokens } : {}),
         ...(tools.length ? { tools: tools.map((t) => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.parameters } })), tool_choice: 'auto' } : {}),
       }),
       signal,

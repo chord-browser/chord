@@ -98,6 +98,8 @@ sTray.onchange = () => dispatch({ type: 'settings.update', patch: { closeToTray:
 const sLittle = $<HTMLInputElement>('#s-little');
 const sPeek = $<HTMLInputElement>('#s-peek');
 sPeek.onchange = () => dispatch({ type: 'settings.update', patch: { peek: sPeek.checked } });
+const sLinkPreview = $('#s-linkpreview');
+sLinkPreview.querySelectorAll('button').forEach((b) => (b.onclick = () => dispatch({ type: 'settings.update', patch: { linkPreview: b.dataset.v as 'off' | 'card' | 'summary' } })));
 const sAutofill = $<HTMLInputElement>('#s-autofill');
 sAutofill.onchange = () => dispatch({ type: 'settings.update', patch: { autofill: sAutofill.checked } });
 const sPwLock = $<HTMLInputElement>('#s-pwlock');
@@ -349,6 +351,7 @@ function fillSettings(): void {
   sTray.checked = s.settings.closeToTray;
   sLittle.checked = s.settings.littleWindows;
   sPeek.checked = s.settings.peek;
+  sLinkPreview.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === (s.settings.linkPreview ?? 'card')));
   sAutofill.checked = s.settings.autofill;
   sPwLock.checked = s.settings.passwordLock;
   sAutoPip.checked = s.settings.autoPip;

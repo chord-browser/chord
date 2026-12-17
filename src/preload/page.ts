@@ -5,6 +5,7 @@
 // Notification() (alerts) — to Chord, and executes the actions Chord sends back.
 // Only the top frame reports.
 
+import { installLinkPreviews } from './linkpreview.ts';
 import { contextBridge, ipcRenderer, webFrame } from 'electron';
 import { installDevAdapter } from './dev.ts';
 
@@ -651,6 +652,8 @@ if (pageHooks && /^(accounts\.google\.com|accounts\.youtube\.com)$/.test(locatio
 }
 
 if (process.isMainFrame) {
+  // hold Shift over a link for a card about it (Settings → General → Link previews)
+  window.addEventListener('DOMContentLoaded', () => installLinkPreviews((channel, ...args) => ipcRenderer.invoke(channel, ...args)), { once: true });
   // Sources mode runs its page script in this isolated world; clicks on its marks come back through here.
   (window as Window & { __chordSourceror?: { select(kind: string, id: string): void } }).__chordSourceror = {
     select: (kind: string, id: string) => ipcRenderer.send('sourceror', { kind: String(kind), id: String(id) }),

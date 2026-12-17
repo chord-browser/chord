@@ -22,6 +22,7 @@ import { initIdentityIpc, setGoogleSignIn } from './identity.ts';
 import { setShields } from './session.ts';
 import { buildAppMenu, menuShortcuts, spaceContextMenu, tabContextMenu, groupContextMenu } from './menu.ts';
 import { acceleratorFromInput } from '../shared/shortcuts.ts';
+import { LinkPreviews } from './preview.ts';
 import { PRELOAD, RENDERER_DIR, DIST } from './paths.ts';
 import { isMac, TITLEBAR_HEIGHT, TOP_INSET, ADDRESS_BAR_HEIGHT } from './platform.ts';
 import { ExtensionManager } from './extensions.ts';
@@ -99,6 +100,7 @@ export class Controller {
   readonly privacy = new PrivacyManager(this);
   readonly peek = new PeekManager(this);
   readonly ai = new AiManager(this);
+  readonly previews = new LinkPreviews(this);
   readonly extensions = new ExtensionManager({
     apply: (a) => this.apply(a),
     onStatus: (status) => this.sendAll('extensions', status),
@@ -262,6 +264,7 @@ export class Controller {
     timed('connected', () => this.connected.init());
     timed('privacy', () => this.privacy.init());
     timed('ai', () => this.ai.init());
+    timed('previews', () => this.previews.init());
     timed('capture', () => this.capture.init());
     timed('pageTabs', () => this.pageTabs.init());
     timed('sources', () => this.sources.init());
